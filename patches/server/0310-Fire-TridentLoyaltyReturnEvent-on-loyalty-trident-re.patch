@@ -1,0 +1,42 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: egymouse <93432838+egymouse@users.noreply.github.com>
+Date: Sat, 5 Dec 2026 18:30:19 +0800
+Subject: [PATCH] Fire TridentLoyaltyReturnEvent on loyalty trident return
+
+
+diff --git a/src/main/java/net/minecraft/world/entity/projectile/ThrownTrident.java b/src/main/java/net/minecraft/world/entity/projectile/ThrownTrident.java
+index bebaa347ddcc9f54f888fa1bc20a77c6a64c90e3..d9d41a5e6560554ff6429f3a52b4864cb646df53 100644
+--- a/src/main/java/net/minecraft/world/entity/projectile/ThrownTrident.java
++++ b/src/main/java/net/minecraft/world/entity/projectile/ThrownTrident.java
+@@ -24,7 +24,9 @@ import net.minecraft.world.phys.BlockHitResult;
+ import net.minecraft.world.phys.EntityHitResult;
+ import net.minecraft.world.phys.Vec3;
+ // CraftBukkit start
++import org.bukkit.craftbukkit.inventory.CraftItemStack;
+ import org.bukkit.event.entity.EntityRemoveEvent;
++import org.bukkit.event.entity.TridentLoyaltyReturnEvent;
+ // CraftBukkit end
+ 
+ public class ThrownTrident extends AbstractArrow {
+@@ -205,6 +207,21 @@ public class ThrownTrident extends AbstractArrow {
+     @Override
+     public void playerTouch(Player player) {
+         if (this.ownedBy(player) || this.getOwner() == null) {
++            // CraftBukkit start - fire an event for loyalty trident returns, including the full-inventory case
++            if (this.ownedBy(player) && this.isNoPhysics() && !this.level().isClientSide) {
++                ItemStack itemstack = this.getPickupItem();
++                TridentLoyaltyReturnEvent event = new TridentLoyaltyReturnEvent(
++                    (org.bukkit.entity.Player) player.getBukkitEntity(),
++                    (org.bukkit.entity.Trident) this.getBukkitEntity(),
++                    CraftItemStack.asBukkitCopy(itemstack),
++                    player.getInventory().canHold(itemstack) > 0
++                );
++                this.level().getCraftServer().getPluginManager().callEvent(event);
++                if (event.isCancelled()) {
++                    return;
++                }
++            }
++            // CraftBukkit end
+             super.playerTouch(player);
+         }
+ 
