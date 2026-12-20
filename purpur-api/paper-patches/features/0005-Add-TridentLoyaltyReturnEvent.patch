@@ -1,0 +1,105 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: egymouse <93432838+egymouse@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 13:25:06 +0800
+Subject: [PATCH] Add TridentLoyaltyReturnEvent
+
+
+diff --git a/src/main/java/org/bukkit/event/entity/TridentLoyaltyReturnEvent.java b/src/main/java/org/bukkit/event/entity/TridentLoyaltyReturnEvent.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..049985584bbac7640cea0a45961e5c94c80a99cf
+--- /dev/null
++++ b/src/main/java/org/bukkit/event/entity/TridentLoyaltyReturnEvent.java
+@@ -0,0 +1,93 @@
++package org.bukkit.event.entity;
++
++import org.bukkit.entity.Player;
++import org.bukkit.entity.Trident;
++import org.bukkit.event.Cancellable;
++import org.bukkit.event.HandlerList;
++import org.bukkit.inventory.ItemStack;
++import org.jspecify.annotations.NullMarked;
++
++/**
++ * Called when a loyalty-enchanted trident returns to its owner and attempts to be picked up.
++ * <p>
++ * This event fires regardless of whether the player's inventory can currently hold the
++ * trident, so plugins can detect and handle the "inventory is full" case, which is otherwise
++ * silently swallowed by {@link org.bukkit.event.player.PlayerPickupArrowEvent}.
++ */
++@NullMarked
++public class TridentLoyaltyReturnEvent extends EntityEvent implements Cancellable {
++    private static final HandlerList HANDLERS = new HandlerList();
++    private final Player player;
++    private final Trident trident;
++    private final ItemStack item;
++    private final boolean canPickup;
++    private boolean cancelled;
++
++    public TridentLoyaltyReturnEvent(final Player player, final Trident trident, final ItemStack item, final boolean canPickup) {
++        super(trident);
++        this.player = player;
++        this.trident = trident;
++        this.item = item;
++        this.canPickup = canPickup;
++    }
++
++    /**
++     * Gets the player that owns the returning trident.
++     *
++     * @return the player
++     */
++    public Player getPlayer() {
++        return this.player;
++    }
++
++    /**
++     * Gets the trident that is returning to its owner.
++     *
++     * @return the trident
++     */
++    public Trident getTrident() {
++        return this.trident;
++    }
++
++    /**
++     * Gets the item that would be added to the player's inventory on pickup.
++     *
++     * @return the trident item
++     */
++    public ItemStack getItem() {
++        return this.item;
++    }
++
++    /**
++     * Gets whether the player's inventory can currently hold the returned trident.
++     * <p>
++     * When this is {@code false}, the vanilla pickup silently fails and no
++     * {@link org.bukkit.event.player.PlayerPickupArrowEvent} is fired. Plugins can cancel this
++     * event and handle the trident themselves (for example, dropping it at the player's
++     * feet) in that case.
++     *
++     * @return true if the trident will be added to the inventory
++     */
++    public boolean canPickup() {
++        return this.canPickup;
++    }
++
++    @Override
++    public boolean isCancelled() {
++        return this.cancelled;
++    }
++
++    @Override
++    public void setCancelled(final boolean cancel) {
++        this.cancelled = cancel;
++    }
++
++    @Override
++    public HandlerList getHandlers() {
++        return HANDLERS;
++    }
++
++    public static HandlerList getHandlerList() {
++        return HANDLERS;
++    }
++}

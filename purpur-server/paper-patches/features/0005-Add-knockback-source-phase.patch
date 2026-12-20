@@ -1,0 +1,39 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: egymouse <93432838+egymouse@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 13:25:09 +0800
+Subject: [PATCH] Add knockback source phase
+
+
+diff --git a/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java b/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java
+index 5bfa283924fb2ead0a58496fcc7c33564e189b4a..47ed8675c55957e24c4b85991d6743de4e731ce8 100644
+--- a/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java
++++ b/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java
+@@ -2258,6 +2258,11 @@ public class CraftEventFactory {
+     }
+ 
+     public static io.papermc.paper.event.entity.EntityKnockbackEvent callEntityKnockbackEvent(CraftLivingEntity entity, Entity pusher, Entity attacker, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause cause, double force, Vec3 knockback) {
++        return callEntityKnockbackEvent(entity, pusher, attacker, cause, io.papermc.paper.event.entity.EntityKnockbackEvent.SourcePhase.DEFAULT, force, knockback);
++    }
++
++    // Prism start - add knockback source phase
++    public static io.papermc.paper.event.entity.EntityKnockbackEvent callEntityKnockbackEvent(CraftLivingEntity entity, Entity pusher, Entity attacker, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause cause, io.papermc.paper.event.entity.EntityKnockbackEvent.SourcePhase sourcePhase, double force, Vec3 knockback) {
+         Vector apiKnockback = CraftVector.toBukkit(knockback);
+ 
+         final Vector currentVelocity = entity.getVelocity();
+@@ -2274,7 +2279,7 @@ public class CraftEventFactory {
+         final io.papermc.paper.event.entity.EntityKnockbackEvent event;
+         apiKnockback = legacyEvent.getFinalKnockback().subtract(currentVelocity);
+         if (attacker != null) {
+-            event = new com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent(entity, attacker.getBukkitEntity(), cause, (float) force, apiKnockback);
++            event = new com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent(entity, attacker.getBukkitEntity(), cause, sourcePhase, (float) force, apiKnockback);
+         } else {
+             event = new io.papermc.paper.event.entity.EntityKnockbackEvent(entity, cause, apiKnockback);
+         }
+@@ -2282,6 +2287,7 @@ public class CraftEventFactory {
+         event.callEvent();
+         return event;
+     }
++    // Prism end - add knockback source phase
+ 
+     public static void callEntityRemoveEvent(Entity entity, EntityRemoveEvent.Cause cause) {
+         if (entity instanceof ServerPlayer) {

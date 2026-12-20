@@ -1,0 +1,84 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: egymouse <93432838+egymouse@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 13:25:08 +0800
+Subject: [PATCH] Add event order
+
+
+diff --git a/src/main/java/io/papermc/paper/plugin/manager/PaperEventManager.java b/src/main/java/io/papermc/paper/plugin/manager/PaperEventManager.java
+index 8b7a15af1eb2cc0318e26d7199c8e684de63cd72..2f42a24e1170232143a03a661bec779fde713c10 100644
+--- a/src/main/java/io/papermc/paper/plugin/manager/PaperEventManager.java
++++ b/src/main/java/io/papermc/paper/plugin/manager/PaperEventManager.java
+@@ -85,16 +85,28 @@ class PaperEventManager {
+     }
+ 
+     public void registerEvent(@NotNull Class<? extends Event> event, @NotNull Listener listener, @NotNull EventPriority priority, @NotNull EventExecutor executor, @NotNull Plugin plugin) {
+-        this.registerEvent(event, listener, priority, executor, plugin, false);
++        this.registerEvent(event, listener, priority, 0, executor, plugin, false);
+     }
+ 
++    // Prism start - add event order
++    public void registerEvent(@NotNull Class<? extends Event> event, @NotNull Listener listener, @NotNull EventPriority priority, final int order, @NotNull EventExecutor executor, @NotNull Plugin plugin) {
++        this.registerEvent(event, listener, priority, order, executor, plugin, false);
++    }
++    // Prism end - add event order
++
+     public void registerEvent(@NotNull Class<? extends Event> event, @NotNull Listener listener, @NotNull EventPriority priority, @NotNull EventExecutor executor, @NotNull Plugin plugin, boolean ignoreCancelled) {
++        this.registerEvent(event, listener, priority, 0, executor, plugin, ignoreCancelled);
++    }
++
++    // Prism start - add event order
++    public void registerEvent(@NotNull Class<? extends Event> event, @NotNull Listener listener, @NotNull EventPriority priority, final int order, @NotNull EventExecutor executor, @NotNull Plugin plugin, boolean ignoreCancelled) {
+         if (!plugin.isEnabled()) {
+             throw new IllegalPluginAccessException("Plugin attempted to register " + event + " while not enabled");
+         }
+ 
+-        this.getEventListeners(event).register(new RegisteredListener(listener, executor, priority, plugin, ignoreCancelled));
++        this.getEventListeners(event).register(new RegisteredListener(listener, executor, priority, order, plugin, ignoreCancelled));
+     }
++    // Prism end - add event order
+ 
+     @NotNull
+     private HandlerList getEventListeners(@NotNull Class<? extends Event> type) {
+@@ -185,7 +197,7 @@ class PaperEventManager {
+             }
+ 
+             EventExecutor executor = EventExecutor.create(method, eventClass);
+-            eventSet.add(new RegisteredListener(listener, executor, eh.priority(), plugin, eh.ignoreCancelled()));
++            eventSet.add(new RegisteredListener(listener, executor, eh.priority(), eh.order(), plugin, eh.ignoreCancelled())); // Prism - add event order
+         }
+         return ret;
+     }
+diff --git a/src/main/java/io/papermc/paper/plugin/manager/PaperPluginManagerImpl.java b/src/main/java/io/papermc/paper/plugin/manager/PaperPluginManagerImpl.java
+index 097500a59336db1bbfffcd1aa4cff7a8586e46ec..d5ecbee443bab78d3fa862e30415a1cd8633aa7d 100644
+--- a/src/main/java/io/papermc/paper/plugin/manager/PaperPluginManagerImpl.java
++++ b/src/main/java/io/papermc/paper/plugin/manager/PaperPluginManagerImpl.java
+@@ -138,13 +138,27 @@ public class PaperPluginManagerImpl implements PluginManager, DependencyContext
+ 
+     @Override
+     public void registerEvent(@NotNull Class<? extends Event> event, @NotNull Listener listener, @NotNull EventPriority priority, @NotNull EventExecutor executor, @NotNull Plugin plugin) {
+-        this.paperEventManager.registerEvent(event, listener, priority, executor, plugin);
++        this.paperEventManager.registerEvent(event, listener, priority, 0, executor, plugin);
+     }
+ 
++    // Prism start - add event order
++    @Override
++    public void registerEvent(@NotNull Class<? extends Event> event, @NotNull Listener listener, @NotNull EventPriority priority, final int order, @NotNull EventExecutor executor, @NotNull Plugin plugin) {
++        this.paperEventManager.registerEvent(event, listener, priority, order, executor, plugin);
++    }
++    // Prism end - add event order
++
+     @Override
+     public void registerEvent(@NotNull Class<? extends Event> event, @NotNull Listener listener, @NotNull EventPriority priority, @NotNull EventExecutor executor, @NotNull Plugin plugin, boolean ignoreCancelled) {
+-        this.paperEventManager.registerEvent(event, listener, priority, executor, plugin, ignoreCancelled);
++        this.paperEventManager.registerEvent(event, listener, priority, 0, executor, plugin, ignoreCancelled);
++    }
++
++    // Prism start - add event order
++    @Override
++    public void registerEvent(@NotNull Class<? extends Event> event, @NotNull Listener listener, @NotNull EventPriority priority, final int order, @NotNull EventExecutor executor, @NotNull Plugin plugin, boolean ignoreCancelled) {
++        this.paperEventManager.registerEvent(event, listener, priority, order, executor, plugin, ignoreCancelled);
+     }
++    // Prism end - add event order
+ 
+     // Permission manipulation
+ 

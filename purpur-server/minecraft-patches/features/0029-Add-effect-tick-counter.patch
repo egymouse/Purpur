@@ -1,0 +1,219 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: egymouse <93432838+egymouse@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 13:25:32 +0800
+Subject: [PATCH] Add effect tick counter
+
+
+diff --git a/net/minecraft/world/effect/MobEffect.java b/net/minecraft/world/effect/MobEffect.java
+index a528473063428c7444c87564ca25697de49103eb..d5ee28ae1b884d871c2de61b2d11d00f2ed2c9ec 100644
+--- a/net/minecraft/world/effect/MobEffect.java
++++ b/net/minecraft/world/effect/MobEffect.java
+@@ -98,6 +98,12 @@ public class MobEffect implements FeatureElement {
+         return false;
+     }
+ 
++    // Prism start - add effect tick counter
++    public boolean shouldUseIndependentTickCounter() {
++        return false;
++    }
++    // Prism end - add effect tick counter
++
+     public void onEffectStarted(final LivingEntity mob, final int amplifier) {
+     }
+ 
+diff --git a/net/minecraft/world/effect/MobEffectInstance.java b/net/minecraft/world/effect/MobEffectInstance.java
+index c0505b04139b299b1209ed31565df3588c1e08fc..38cc5feaf3a56c2b9ccf9f3530e8f05e98eaac6b 100644
+--- a/net/minecraft/world/effect/MobEffectInstance.java
++++ b/net/minecraft/world/effect/MobEffectInstance.java
+@@ -43,6 +43,9 @@ public class MobEffectInstance implements Comparable<MobEffectInstance> {
+     private boolean ambient;
+     private boolean visible;
+     private boolean showIcon;
++    // Prism start - add effect tick counter
++    private int tickCounter;
++    // Prism end - add effect tick counter
+     public @Nullable MobEffectInstance hiddenEffect;
+     private final MobEffectInstance.BlendState blendState = new MobEffectInstance.BlendState();
+ 
+@@ -76,6 +79,20 @@ public class MobEffectInstance implements Comparable<MobEffectInstance> {
+         final boolean visible,
+         final boolean showIcon,
+         final @Nullable MobEffectInstance hiddenEffect
++    ) {
++        this(effect, duration, amplifier, ambient, visible, showIcon, hiddenEffect, 0);
++    }
++
++    // Prism start - add effect tick counter
++    public MobEffectInstance(
++        final Holder<MobEffect> effect,
++        final int duration,
++        final int amplifier,
++        final boolean ambient,
++        final boolean visible,
++        final boolean showIcon,
++        final @Nullable MobEffectInstance hiddenEffect,
++        final int tickCounter
+     ) {
+         this.effect = effect;
+         this.duration = duration;
+@@ -84,7 +101,9 @@ public class MobEffectInstance implements Comparable<MobEffectInstance> {
+         this.visible = visible;
+         this.showIcon = showIcon;
+         this.hiddenEffect = hiddenEffect;
++        this.tickCounter = tickCounter;
+     }
++    // Prism end - add effect tick counter
+ 
+     public MobEffectInstance(final MobEffectInstance copy) {
+         this.effect = copy.effect;
+@@ -99,7 +118,8 @@ public class MobEffectInstance implements Comparable<MobEffectInstance> {
+             details.ambient(),
+             details.showParticles(),
+             details.showIcon(),
+-            details.hiddenEffect().map(hidden -> new MobEffectInstance(effect, hidden)).orElse(null)
++            details.hiddenEffect().map(hidden -> new MobEffectInstance(effect, hidden)).orElse(null),
++            details.tickCounter() // Prism - add effect tick counter
+         );
+     }
+ 
+@@ -110,7 +130,8 @@ public class MobEffectInstance implements Comparable<MobEffectInstance> {
+             this.isAmbient(),
+             this.isVisible(),
+             this.showIcon(),
+-            Optional.ofNullable(this.hiddenEffect).map(MobEffectInstance::asDetails)
++            Optional.ofNullable(this.hiddenEffect).map(MobEffectInstance::asDetails),
++            this.tickCounter // Prism - add effect tick counter
+         );
+     }
+ 
+@@ -226,11 +247,23 @@ public class MobEffectInstance implements Comparable<MobEffectInstance> {
+             return false;
+         }
+ 
+-        int tickCount = this.isInfiniteDuration() ? target.tickCount : this.duration;
+-        if (this.effect.value().shouldApplyEffectTickThisTick(tickCount, this.amplifier)
+-            && new io.papermc.paper.event.entity.EntityEffectTickEvent(target.getBukkitEntity(), org.bukkit.craftbukkit.potion.CraftPotionEffectType.minecraftHolderToBukkit(this.effect), this.amplifier).callEvent() // Paper - Add EntityEffectTickEvent
+-            && !this.effect.value().applyEffectTick(serverLevel, target, this.amplifier)) {
+-            return false;
++        // Prism start - add effect tick counter
++        boolean shouldUseIndependentTickCounter = this.effect.value().shouldUseIndependentTickCounter();
++        if (shouldUseIndependentTickCounter) {
++            ++this.tickCounter;
++        }
++        int tickCount = shouldUseIndependentTickCounter ? this.tickCounter : (this.isInfiniteDuration() ? target.tickCount : this.duration);
++        // Prism end - add effect tick counter
++        if (this.effect.value().shouldApplyEffectTickThisTick(tickCount, this.amplifier)) {
++            // Prism start - add effect tick counter
++            if (shouldUseIndependentTickCounter) {
++                this.tickCounter = 0;
++            }
++            // Prism end - add effect tick counter
++            if (new io.papermc.paper.event.entity.EntityEffectTickEvent(target.getBukkitEntity(), org.bukkit.craftbukkit.potion.CraftPotionEffectType.minecraftHolderToBukkit(this.effect), this.amplifier).callEvent() // Paper - Add EntityEffectTickEvent
++                && !this.effect.value().applyEffectTick(serverLevel, target, this.amplifier)) {
++                return false;
++            }
+         }
+ 
+         this.tickDownDuration();
+@@ -413,7 +446,7 @@ public class MobEffectInstance implements Comparable<MobEffectInstance> {
+     }
+ 
+     private record Details(
+-        int amplifier, int duration, boolean ambient, boolean showParticles, boolean showIcon, Optional<MobEffectInstance.Details> hiddenEffect
++        int amplifier, int duration, boolean ambient, boolean showParticles, boolean showIcon, Optional<MobEffectInstance.Details> hiddenEffect, int tickCounter // Prism - add effect tick counter
+     ) {
+         public static final MapCodec<MobEffectInstance.Details> MAP_CODEC = MapCodec.recursive(
+             "MobEffectInstance.Details",
+@@ -424,7 +457,8 @@ public class MobEffectInstance implements Comparable<MobEffectInstance> {
+                         Codec.BOOL.optionalFieldOf("ambient", false).forGetter(MobEffectInstance.Details::ambient),
+                         Codec.BOOL.optionalFieldOf("show_particles", true).forGetter(MobEffectInstance.Details::showParticles),
+                         Codec.BOOL.optionalFieldOf("show_icon").forGetter(d -> Optional.of(d.showIcon())),
+-                        codec.optionalFieldOf("hidden_effect").forGetter(MobEffectInstance.Details::hiddenEffect)
++                        codec.optionalFieldOf("hidden_effect").forGetter(MobEffectInstance.Details::hiddenEffect),
++                        Codec.INT.optionalFieldOf("tick_counter", 0).forGetter(MobEffectInstance.Details::tickCounter) // Prism - add effect tick counter
+                     )
+                     .apply(i, MobEffectInstance.Details::create)
+             )
+@@ -443,7 +477,11 @@ public class MobEffectInstance implements Comparable<MobEffectInstance> {
+                 MobEffectInstance.Details::showIcon,
+                 subCodec.apply(ByteBufCodecs::increaseDepth).apply(ByteBufCodecs::optional), // Paper - Track codec depth
+                 MobEffectInstance.Details::hiddenEffect,
+-                MobEffectInstance.Details::new
++                // Prism start - add effect tick counter
++                (amplifier, duration, ambient, showParticles, showIcon, hiddenEffect) -> new MobEffectInstance.Details(
++                    amplifier, duration, ambient, showParticles, showIcon, hiddenEffect, 0
++                )
++                // Prism end - add effect tick counter
+             )
+         );
+ 
+@@ -453,9 +491,10 @@ public class MobEffectInstance implements Comparable<MobEffectInstance> {
+             final boolean ambient,
+             final boolean showParticles,
+             final Optional<Boolean> showIcon,
+-            final Optional<MobEffectInstance.Details> hiddenEffect
++            final Optional<MobEffectInstance.Details> hiddenEffect,
++            final int tickCounter // Prism - add effect tick counter
+         ) {
+-            return new MobEffectInstance.Details(amplifier, duration, ambient, showParticles, showIcon.orElse(showParticles), hiddenEffect);
++            return new MobEffectInstance.Details(amplifier, duration, ambient, showParticles, showIcon.orElse(showParticles), hiddenEffect, tickCounter); // Prism - add effect tick counter
+         }
+     }
+ }
+diff --git a/net/minecraft/world/effect/PoisonMobEffect.java b/net/minecraft/world/effect/PoisonMobEffect.java
+index ad42e0fb0ec0cd7041248f51e5c55a0397a44caf..1923f770f9c8de25db56370aabe7385e113cbd09 100644
+--- a/net/minecraft/world/effect/PoisonMobEffect.java
++++ b/net/minecraft/world/effect/PoisonMobEffect.java
+@@ -22,6 +22,13 @@ public class PoisonMobEffect extends MobEffect {
+     @Override
+     public boolean shouldApplyEffectTickThisTick(final int tickCount, final int amplification) {
+         int interval = 25 >> amplification;
+-        return interval <= 0 || tickCount % interval == 0;
++        // Prism start - add effect tick counter
++        return interval <= 0 || tickCount >= interval;
+     }
++
++    @Override
++    public boolean shouldUseIndependentTickCounter() {
++        return true;
++    }
++    // Prism end - add effect tick counter
+ }
+diff --git a/net/minecraft/world/effect/RegenerationMobEffect.java b/net/minecraft/world/effect/RegenerationMobEffect.java
+index a5f2518cf88e2b6d2d462d32c0bb607fd8ffcdc4..92825b131f1a762d1e65033d3f8a18d01b2abc4b 100644
+--- a/net/minecraft/world/effect/RegenerationMobEffect.java
++++ b/net/minecraft/world/effect/RegenerationMobEffect.java
+@@ -20,6 +20,13 @@ class RegenerationMobEffect extends MobEffect {
+     @Override
+     public boolean shouldApplyEffectTickThisTick(final int tickCount, final int amplification) {
+         int interval = 50 >> amplification;
+-        return interval <= 0 || tickCount % interval == 0;
++        // Prism start - add effect tick counter
++        return interval <= 0 || tickCount >= interval;
+     }
++
++    @Override
++    public boolean shouldUseIndependentTickCounter() {
++        return true;
++    }
++    // Prism end - add effect tick counter
+ }
+diff --git a/net/minecraft/world/effect/WitherMobEffect.java b/net/minecraft/world/effect/WitherMobEffect.java
+index bffd23881a6aaa4e1aaf9437b26fdaedcc7226c1..d264364efb2baa361aba25813d598ff18de09d3d 100644
+--- a/net/minecraft/world/effect/WitherMobEffect.java
++++ b/net/minecraft/world/effect/WitherMobEffect.java
+@@ -19,6 +19,13 @@ public class WitherMobEffect extends MobEffect {
+     @Override
+     public boolean shouldApplyEffectTickThisTick(final int tickCount, final int amplification) {
+         int interval = 40 >> amplification;
+-        return interval <= 0 || tickCount % interval == 0;
++        // Prism start - add effect tick counter
++        return interval <= 0 || tickCount >= interval;
+     }
++
++    @Override
++    public boolean shouldUseIndependentTickCounter() {
++        return true;
++    }
++    // Prism end - add effect tick counter
+ }

@@ -1,0 +1,115 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: egymouse <93432838+egymouse@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 13:25:27 +0800
+Subject: [PATCH] Add knockback source phase
+
+
+diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
+index ff1dcbeab3ff4e510f4989a366a9880a78ab384a..3dbf383cc3d43ca8571e2bd6c7a546461b94d858 100644
+--- a/net/minecraft/world/entity/LivingEntity.java
++++ b/net/minecraft/world/entity/LivingEntity.java
+@@ -2179,6 +2179,11 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+     }
+ 
+     public void knockback(double power, double xd, double zd, final DamageSource source, final float damage, final boolean comesFromEffect, @Nullable Entity attacker, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause eventCause) { // Paper - knockback events
++        this.knockback(power, xd, zd, source, damage, comesFromEffect, attacker, eventCause, io.papermc.paper.event.entity.EntityKnockbackEvent.SourcePhase.DEFAULT);
++    }
++
++    // Prism start - add knockback source phase
++    public void knockback(double power, double xd, double zd, final DamageSource source, final float damage, final boolean comesFromEffect, @Nullable Entity attacker, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause eventCause, io.papermc.paper.event.entity.EntityKnockbackEvent.SourcePhase sourcePhase) {
+         power *= 1.0 - this.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
+         if (true || !(power <= 0.0)) { // CraftBukkit - Call event even when force is 0
+             // this.needsSync = true; // Paper - moved down
+@@ -2197,7 +2202,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+             );
+             // Paper start - knockback events
+             Vec3 knockback = targetMovement.subtract(deltaMovement);
+-            io.papermc.paper.event.entity.EntityKnockbackEvent event = CraftEventFactory.callEntityKnockbackEvent(this.getBukkitEntity(), attacker, attacker, eventCause, power, knockback);
++            io.papermc.paper.event.entity.EntityKnockbackEvent event = CraftEventFactory.callEntityKnockbackEvent(this.getBukkitEntity(), attacker, attacker, eventCause, sourcePhase, power, knockback);
+             if (event.isCancelled()) {
+                 return;
+             }
+@@ -2207,6 +2212,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+             // Paper end - knockback events
+         }
+     }
++    // Prism end - add knockback source phase
+ 
+     public void knockback(final double power, final double xd, final double zd, final DamageSource source, final float damage) {
+         // Paper start - knockback events
+diff --git a/net/minecraft/world/entity/boss/enderdragon/EnderDragon.java b/net/minecraft/world/entity/boss/enderdragon/EnderDragon.java
+index fc310dce80916cf684e2b38cd98e3760b16c9d64..4c4e9179a77a5b5e408f7360f3811b4145cc1543 100644
+--- a/net/minecraft/world/entity/boss/enderdragon/EnderDragon.java
++++ b/net/minecraft/world/entity/boss/enderdragon/EnderDragon.java
+@@ -669,9 +669,9 @@ public class EnderDragon extends Mob implements Enemy {
+     }
+ 
+     @Override
+-    public void knockback(final double power, final double xd, final double zd, final DamageSource source, final float damage, final boolean comesFromEffect, @Nullable Entity attacker, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause eventCause) { // Paper - knockback events
++    public void knockback(final double power, final double xd, final double zd, final DamageSource source, final float damage, final boolean comesFromEffect, @Nullable Entity attacker, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause eventCause, io.papermc.paper.event.entity.EntityKnockbackEvent.SourcePhase sourcePhase) { // Paper - knockback events // Prism - add knockback source phase
+         if (!this.phaseManager.getCurrentPhase().isSitting()) {
+-            super.knockback(power, xd, zd, source, damage, comesFromEffect, attacker, eventCause); // Paper - knockback events
++            super.knockback(power, xd, zd, source, damage, comesFromEffect, attacker, eventCause, sourcePhase); // Paper - knockback events // Prism - add knockback source phase
+         }
+     }
+ 
+diff --git a/net/minecraft/world/entity/monster/creaking/Creaking.java b/net/minecraft/world/entity/monster/creaking/Creaking.java
+index d417c2decde291cc923d48084bace136e9163045..047e02c2053746dd7b024d58f025364740a74292 100644
+--- a/net/minecraft/world/entity/monster/creaking/Creaking.java
++++ b/net/minecraft/world/entity/monster/creaking/Creaking.java
+@@ -479,9 +479,9 @@ public class Creaking extends Monster {
+     }
+ 
+     @Override
+-    public void knockback(final double power, final double xd, final double zd, final DamageSource source, final float damage, final boolean comesFromEffect, @Nullable final Entity attacker, final io.papermc.paper.event.entity.EntityKnockbackEvent.Cause cause) { // Paper - knockback events
++    public void knockback(final double power, final double xd, final double zd, final DamageSource source, final float damage, final boolean comesFromEffect, @Nullable final Entity attacker, final io.papermc.paper.event.entity.EntityKnockbackEvent.Cause cause, final io.papermc.paper.event.entity.EntityKnockbackEvent.SourcePhase sourcePhase) { // Paper - knockback events // Prism - add knockback source phase
+         if (this.canMove()) {
+-            super.knockback(power, xd, zd, source, damage, comesFromEffect, attacker, cause); // Paper - knockback events
++            super.knockback(power, xd, zd, source, damage, comesFromEffect, attacker, cause, sourcePhase); // Paper - knockback events // Prism - add knockback source phase
+         }
+     }
+ 
+diff --git a/net/minecraft/world/entity/monster/cubemob/SulfurCube.java b/net/minecraft/world/entity/monster/cubemob/SulfurCube.java
+index a723bc70e92f0803e8183bfe5572b87b842bcaff..80ec33c20fcfb7ed8623497024ca005603825054 100644
+--- a/net/minecraft/world/entity/monster/cubemob/SulfurCube.java
++++ b/net/minecraft/world/entity/monster/cubemob/SulfurCube.java
+@@ -1042,7 +1042,7 @@ public class SulfurCube extends AbstractCubeMob implements Bucketable, Shearable
+     }
+ 
+     @Override
+-    public void knockback(final double power, double xd, double zd, final DamageSource source, final float damage, final boolean comesFromEffect, @Nullable Entity attacker, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause eventCause) { // Paper - knockback events
++    public void knockback(final double power, double xd, double zd, final DamageSource source, final float damage, final boolean comesFromEffect, @Nullable Entity attacker, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause eventCause, io.papermc.paper.event.entity.EntityKnockbackEvent.SourcePhase sourcePhase) { // Paper - knockback events // Prism - add knockback source phase
+         if (source.getEntity() != null && this.hasBodyItem()) {
+             float horizontalHitAngleScale = 1.6F;
+             float verticalHitAngleScale = 0.5F;
+@@ -1088,7 +1088,7 @@ public class SulfurCube extends AbstractCubeMob implements Bucketable, Shearable
+             Vec3 targetMovement = new Vec3(
+                 -horizontalKnockback.x, verticalPower * 1.2, -horizontalKnockback.z
+             );
+-            io.papermc.paper.event.entity.EntityKnockbackEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityKnockbackEvent(this.getBukkitEntity(), attacker, attacker, eventCause, power, targetMovement);
++            io.papermc.paper.event.entity.EntityKnockbackEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityKnockbackEvent(this.getBukkitEntity(), attacker, attacker, eventCause, sourcePhase, power, targetMovement); // Prism - add knockback source phase
+             if (!event.isCancelled()) {
+                 this.needsSync = true;
+                 this.addDeltaMovement(event.getKnockback().getX(), event.getKnockback().getY(), event.getKnockback().getZ());
+@@ -1096,7 +1096,7 @@ public class SulfurCube extends AbstractCubeMob implements Bucketable, Shearable
+             // Paper end - knockback events
+             this.soundSettings.hitSound().ifPresent(this::playSound);
+         } else {
+-            super.knockback(power, xd, zd, source, damage, comesFromEffect, attacker, eventCause); // Paper - knockback events
++            super.knockback(power, xd, zd, source, damage, comesFromEffect, attacker, eventCause, sourcePhase); // Paper - knockback events // Prism - add knockback source phase
+         }
+     }
+ 
+diff --git a/net/minecraft/world/entity/player/Player.java b/net/minecraft/world/entity/player/Player.java
+index 9c26c58930588716500e2b8d5d5c9872ecabbc75..113422b9ea1d5bb286329cffad82e5f1acb03f2b 100644
+--- a/net/minecraft/world/entity/player/Player.java
++++ b/net/minecraft/world/entity/player/Player.java
+@@ -1320,7 +1320,7 @@ public abstract class Player extends Avatar implements ContainerUser {
+         if (knockbackAmount > 0.0F) {
+             if (entity instanceof LivingEntity livingTarget) {
+                 livingTarget.knockback(
+-                    knockbackAmount, Mth.sin(this.getYRot() * Mth.DEG_TO_RAD), -Mth.cos(this.getYRot() * Mth.DEG_TO_RAD), damageSource, damage, comesFromEffect, this, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.ENTITY_ATTACK // Paper - knockback events
++                    knockbackAmount, Mth.sin(this.getYRot() * Mth.DEG_TO_RAD), -Mth.cos(this.getYRot() * Mth.DEG_TO_RAD), damageSource, damage, comesFromEffect, this, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.ENTITY_ATTACK, io.papermc.paper.event.entity.EntityKnockbackEvent.SourcePhase.ADDITIONAL_KNOCKBACK // Paper - knockback events // Prism - add knockback source phase
+                 );
+             } else {
+                 entity.push(-Mth.sin(this.getYRot() * Mth.DEG_TO_RAD) * knockbackAmount, 0.1, Mth.cos(this.getYRot() * Mth.DEG_TO_RAD) * knockbackAmount, this); // Paper - Add EntityKnockbackByEntityEvent and EntityPushedByEntityAttackEvent

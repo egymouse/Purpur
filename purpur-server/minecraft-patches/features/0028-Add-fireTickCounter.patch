@@ -1,0 +1,96 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: egymouse <93432838+egymouse@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 13:25:32 +0800
+Subject: [PATCH] Add fireTickCounter
+
+
+diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
+index 4127ac0e571fcbff4f4db07c0eaed216f7d169e3..fb7fa76b328d45c51f462b967c4159c4ae3e41b4 100644
+--- a/net/minecraft/server/level/ServerPlayer.java
++++ b/net/minecraft/server/level/ServerPlayer.java
+@@ -3357,6 +3357,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+         this.setHealth(this.getMaxHealth());
+         this.stopUsingItem(); // CraftBukkit - SPIGOT-6682: Clear active item on reset
+         this.setAirSupply(this.getMaxAirSupply()); // Paper - Reset players airTicks on respawn
++        this.clearFire(); // Prism - add fireTickCounter
+         this.setRemainingFireTicks(0);
+         this.fallDistance = 0;
+         this.foodData = new net.minecraft.world.food.FoodData();
+diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
+index d4bbf2ba972dac2ae86ac14b17d97e8c1df8f097..bed69beac04cc97a83a10b43cafb029f628e0c1f 100644
+--- a/net/minecraft/world/entity/Entity.java
++++ b/net/minecraft/world/entity/Entity.java
+@@ -302,6 +302,9 @@ public abstract class Entity
+     public final RandomSource random; // Paper - Share random for entities to make them more random // Purpur - Add toggle for RNG manipulation
+     public int tickCount;
+     private int remainingFireTicks;
++    // Prism start - add fireTickCounter
++    private int fireTickCounter;
++    // Prism end - add fireTickCounter
+     protected final EntityFluidInteraction fluidInteraction = new EntityFluidInteraction();
+     private int invulnerableTime;
+     protected boolean firstTick = true;
+@@ -949,9 +952,12 @@ public abstract class Entity
+                 if (this.fireImmune()) {
+                     this.clearFire();
+                 } else {
+-                    if (this.remainingFireTicks % 20 == 0 && !this.isInLava()) {
++                    // Prism start - add fireTickCounter
++                    this.setFireTickCounter(this.getFireTickCounter() + 1);
++                    if (this.getFireTickCounter() % 20 == 0 && !this.isInLava()) {
+                         this.hurtServer(serverLevel, this.damageSources().onFire(), 1.0F);
+                     }
++                    // Prism end - add fireTickCounter
+ 
+                     this.setRemainingFireTicks(this.remainingFireTicks - 1);
+                 }
+@@ -1103,8 +1109,24 @@ public abstract class Entity
+         return this.remainingFireTicks;
+     }
+ 
++    // Prism start - add fireTickCounter
++    public void setFireTickCounter(final int fireTickCounter) {
++        this.fireTickCounter = fireTickCounter;
++    }
++
++    public int getFireTickCounter() {
++        return this.fireTickCounter;
++    }
++
++    public void resetFire() {
++        this.setFireTickCounter(0);
++        this.setRemainingFireTicks(-this.getFireImmuneTicks());
++    }
++    // Prism end - add fireTickCounter
++
+     public void clearFire() {
+         this.setRemainingFireTicks(Math.min(0, this.getRemainingFireTicks()));
++        this.setFireTickCounter(0); // Prism - add fireTickCounter
+     }
+ 
+     protected void onBelowWorld() {
+@@ -1494,7 +1516,7 @@ public abstract class Entity
+ 
+             boolean wasIgnitedThisTick = this.getRemainingFireTicks() > previousRemainingFireTicks;
+             if (!this.level().isClientSide() && !this.isOnFire() && !wasIgnitedThisTick) {
+-                this.setRemainingFireTicks(-this.getFireImmuneTicks());
++                this.resetFire(); // Prism - add fireTickCounter
+             }
+         }
+     }
+@@ -2761,6 +2783,7 @@ public abstract class Entity
+             output.store("Rotation", Vec2.CODEC, new Vec2(this.getYRot(), this.getXRot()));
+             output.putDouble("fall_distance", this.fallDistance);
+             output.putShort("Fire", (short)this.remainingFireTicks);
++            output.putInt("FireCounter", this.getFireTickCounter()); // Prism - add fireTickCounter
+             output.putShort("Air", (short)this.getAirSupply());
+             output.putBoolean("OnGround", this.onGround());
+             output.putBoolean("Invulnerable", this.permanentlyInvulnerable);
+@@ -2904,6 +2927,7 @@ public abstract class Entity
+             this.setYBodyRot(this.getYRot());
+             this.fallDistance = input.getDoubleOr("fall_distance", 0.0);
+             this.remainingFireTicks = input.getShortOr("Fire", (short)0);
++            this.setFireTickCounter(input.getIntOr("FireCounter", 0)); // Prism - add fireTickCounter
+             this.setAirSupply(input.getIntOr("Air", this.getMaxAirSupply()));
+             this.onGround = input.getBooleanOr("OnGround", false);
+             this.permanentlyInvulnerable = input.getBooleanOr("Invulnerable", false);

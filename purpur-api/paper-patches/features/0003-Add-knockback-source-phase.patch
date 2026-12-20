@@ -1,0 +1,68 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: egymouse <93432838+egymouse@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 13:25:06 +0800
+Subject: [PATCH] Add knockback source phase
+
+
+diff --git a/src/main/java/com/destroystokyo/paper/event/entity/EntityKnockbackByEntityEvent.java b/src/main/java/com/destroystokyo/paper/event/entity/EntityKnockbackByEntityEvent.java
+index 6f376e1ac0f2f44255993b3d5b144f5559d13cc3..01aefbcc873020c1283b32e59f4ff894e8b3fb0a 100644
+--- a/src/main/java/com/destroystokyo/paper/event/entity/EntityKnockbackByEntityEvent.java
++++ b/src/main/java/com/destroystokyo/paper/event/entity/EntityKnockbackByEntityEvent.java
+@@ -16,12 +16,32 @@ import org.jspecify.annotations.NullMarked;
+ public class EntityKnockbackByEntityEvent extends EntityPushedByEntityAttackEvent {
+ 
+     private final float knockbackStrength;
++    // Prism start - add knockback source phase
++    private final EntityKnockbackEvent.SourcePhase sourcePhase;
++    // Prism end - add knockback source phase
+ 
+     @ApiStatus.Internal
+     public EntityKnockbackByEntityEvent(final LivingEntity entity, final Entity hitBy, final EntityKnockbackEvent.Cause cause, final float knockbackStrength, final Vector knockback) {
++        this(entity, hitBy, cause, EntityKnockbackEvent.SourcePhase.DEFAULT, knockbackStrength, knockback);
++    }
++
++    // Prism start - add knockback source phase
++    @ApiStatus.Internal
++    public EntityKnockbackByEntityEvent(final LivingEntity entity, final Entity hitBy, final EntityKnockbackEvent.Cause cause, final EntityKnockbackEvent.SourcePhase sourcePhase, final float knockbackStrength, final Vector knockback) {
+         super(entity, cause, hitBy, knockback);
+         this.knockbackStrength = knockbackStrength;
++        this.sourcePhase = sourcePhase;
++    }
++
++    /**
++     * Gets the part of the attack that produced this knockback.
++     *
++     * @return the source phase
++     */
++    public EntityKnockbackEvent.SourcePhase getSourcePhase() {
++        return this.sourcePhase;
+     }
++    // Prism end - add knockback source phase
+ 
+     /**
+      * @return the entity which was knocked back
+diff --git a/src/main/java/io/papermc/paper/event/entity/EntityKnockbackEvent.java b/src/main/java/io/papermc/paper/event/entity/EntityKnockbackEvent.java
+index 44db373eebb35433054cc8958279911df1de08dd..4b0dc0cd6a30fdcfb2b3960effbd4cb1e05b54f3 100644
+--- a/src/main/java/io/papermc/paper/event/entity/EntityKnockbackEvent.java
++++ b/src/main/java/io/papermc/paper/event/entity/EntityKnockbackEvent.java
+@@ -115,4 +115,20 @@ public class EntityKnockbackEvent extends EntityEvent implements Cancellable {
+          */
+         UNKNOWN
+     }
++
++    // Prism start - add knockback source phase
++    /**
++     * Describes which part of an attack produced the knockback.
++     */
++    public enum SourcePhase {
++        /**
++         * The default knockback from the attack.
++         */
++        DEFAULT,
++        /**
++         * Additional knockback applied after the default attack knockback.
++         */
++        ADDITIONAL_KNOCKBACK
++    }
++    // Prism end - add knockback source phase
+ }

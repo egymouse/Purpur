@@ -1,0 +1,19 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: egymouse <93432838+egymouse@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 13:25:32 +0800
+Subject: [PATCH] Disabled sweep attack
+
+
+diff --git a/net/minecraft/world/entity/player/Player.java b/net/minecraft/world/entity/player/Player.java
+index 52f98ae49ba0a2046e58fbf3fb4ac0f07d22235b..d73cee290428b35ad994d8b9c36119b0063ab00e 100644
+--- a/net/minecraft/world/entity/player/Player.java
++++ b/net/minecraft/world/entity/player/Player.java
+@@ -1176,7 +1176,7 @@ public abstract class Player extends Avatar implements ContainerUser {
+                         this.causeExtraKnockback(
+                             entity, this.getKnockback(entity, damageSource) + (knockbackAttack ? 0.5F : 0.0F), oldMovement, damageSource, totalDamage, true
+                         );
+-                        if (sweepAttack) {
++                        if (false && sweepAttack) { // Prism - disable sweep attack
+                             this.doSweepAttack(entity, baseDamage, damageSource, attackStrengthScale);
+                         }
+ 

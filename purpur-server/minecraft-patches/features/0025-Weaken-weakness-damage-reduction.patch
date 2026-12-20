@@ -1,0 +1,21 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: egymouse <93432838+egymouse@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 13:25:32 +0800
+Subject: [PATCH] Weaken weakness damage reduction
+
+
+diff --git a/net/minecraft/world/effect/MobEffects.java b/net/minecraft/world/effect/MobEffects.java
+index f79bb7d66c38a20ce84abc28e66f7b7927eaab3d..68477560efbccfb37ba4ee6e8fd3b2412a1c5e2f 100644
+--- a/net/minecraft/world/effect/MobEffects.java
++++ b/net/minecraft/world/effect/MobEffects.java
+@@ -82,7 +82,9 @@ public class MobEffects {
+     public static final Holder<MobEffect> WEAKNESS = register(
+         MobEffectIds.WEAKNESS,
+         new MobEffect(MobEffectCategory.HARMFUL, 4738376)
+-            .addAttributeModifier(Attributes.ATTACK_DAMAGE, Identifier.withDefaultNamespace("effect.weakness"), -4.0, AttributeModifier.Operation.ADD_VALUE)
++            // Prism start - weaken vanilla weakness damage reduction from -4.0 to -0.5
++            .addAttributeModifier(Attributes.ATTACK_DAMAGE, Identifier.withDefaultNamespace("effect.weakness"), -0.5, AttributeModifier.Operation.ADD_VALUE)
++            // Prism end - weaken vanilla weakness damage reduction from -4.0 to -0.5
+     );
+     public static final Holder<MobEffect> POISON = register(MobEffectIds.POISON, new PoisonMobEffect(MobEffectCategory.HARMFUL, 8889187));
+     public static final Holder<MobEffect> WITHER = register(MobEffectIds.WITHER, new WitherMobEffect(MobEffectCategory.HARMFUL, 7561558));

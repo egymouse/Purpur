@@ -1,0 +1,24 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: egymouse <93432838+egymouse@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 13:25:09 +0800
+Subject: [PATCH] Add getRunnable in BukkitTask
+
+
+diff --git a/src/main/java/org/bukkit/craftbukkit/scheduler/CraftTask.java b/src/main/java/org/bukkit/craftbukkit/scheduler/CraftTask.java
+index 17680f112d0c7e7aee07e34477daa21ef2ddaa6f..f0e9f110c6430a2b00a45c4018149e31d9ae4f83 100644
+--- a/src/main/java/org/bukkit/craftbukkit/scheduler/CraftTask.java
++++ b/src/main/java/org/bukkit/craftbukkit/scheduler/CraftTask.java
+@@ -123,6 +123,13 @@ public class CraftTask implements BukkitTask, Runnable { // Spigot
+         Bukkit.getScheduler().cancelTask(this.id);
+     }
+ 
++    // Prism start - add getRunnable
++    @Override
++    public Runnable getRunnable() {
++        return this.rTask;
++    }
++    // Prism end - add getRunnable
++
+     /**
+      * This method properly sets the status to cancelled, synchronizing when required.
+      *

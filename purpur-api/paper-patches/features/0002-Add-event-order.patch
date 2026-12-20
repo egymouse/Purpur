@@ -1,0 +1,247 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: egymouse <93432838+egymouse@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 13:25:06 +0800
+Subject: [PATCH] Add event order
+
+
+diff --git a/src/main/java/org/bukkit/event/EventHandler.java b/src/main/java/org/bukkit/event/EventHandler.java
+index d81ba535112e3c54f230cbeb718fcb2be1db8150..089ce00f0f0591de30936c9b818f43239ad63746 100644
+--- a/src/main/java/org/bukkit/event/EventHandler.java
++++ b/src/main/java/org/bukkit/event/EventHandler.java
+@@ -29,6 +29,17 @@ public @interface EventHandler {
+      */
+     EventPriority priority() default EventPriority.NORMAL;
+ 
++    // Prism start - add event order
++    /**
++     * Define the order of the event handler within the same priority.
++     * <p>
++     * Handlers with a lower order are called first. The default order is 0.
++     *
++     * @return the order
++     */
++    int order() default 0;
++    // Prism end - add event order
++
+     /**
+      * Define if the handler ignores a cancelled event.
+      * <p>
+diff --git a/src/main/java/org/bukkit/event/HandlerList.java b/src/main/java/org/bukkit/event/HandlerList.java
+index de3fc896e7b863ab84eec71a083132a0dc747466..dfc8d46d68d91add26001b4cc9711dfa87b73c8f 100644
+--- a/src/main/java/org/bukkit/event/HandlerList.java
++++ b/src/main/java/org/bukkit/event/HandlerList.java
+@@ -190,7 +190,11 @@ public class HandlerList {
+         if (handlers != null) return; // don't re-bake when still valid
+         List<RegisteredListener> entries = new ArrayList<>();
+         for (Entry<EventPriority, ArrayList<RegisteredListener>> entry : handlerslots.entrySet()) {
+-            entries.addAll(entry.getValue());
++            // Prism start - add event order
++            ArrayList<RegisteredListener> list = new ArrayList<>(entry.getValue());
++            list.sort(java.util.Comparator.comparingInt(RegisteredListener::getOrder));
++            entries.addAll(list);
++            // Prism end - add event order
+         }
+         handlers = entries.toArray(new RegisteredListener[entries.size()]);
+     }
+diff --git a/src/main/java/org/bukkit/plugin/PluginManager.java b/src/main/java/org/bukkit/plugin/PluginManager.java
+index 734c24b842e92064a9d0f7a97ae8aa1113c6e54c..d125485f807ba3da0f2ed59252288a0dae371a1c 100644
+--- a/src/main/java/org/bukkit/plugin/PluginManager.java
++++ b/src/main/java/org/bukkit/plugin/PluginManager.java
+@@ -140,6 +140,20 @@ public interface PluginManager extends io.papermc.paper.plugin.PermissionManager
+      */
+     public void registerEvent(@NotNull Class<? extends Event> event, @NotNull Listener listener, @NotNull EventPriority priority, @NotNull EventExecutor executor, @NotNull Plugin plugin);
+ 
++    // Prism start - add event order
++    /**
++     * Registers the specified executor to the given event class
++     *
++     * @param event Event type to register
++     * @param listener Listener to register
++     * @param priority Priority to register this event at
++     * @param order Order within the supplied priority
++     * @param executor EventExecutor to register
++     * @param plugin Plugin to register
++     */
++    public void registerEvent(@NotNull Class<? extends Event> event, @NotNull Listener listener, @NotNull EventPriority priority, final int order, @NotNull EventExecutor executor, @NotNull Plugin plugin);
++    // Prism end - add event order
++
+     /**
+      * Registers the specified executor to the given event class
+      *
+@@ -152,6 +166,21 @@ public interface PluginManager extends io.papermc.paper.plugin.PermissionManager
+      */
+     public void registerEvent(@NotNull Class<? extends Event> event, @NotNull Listener listener, @NotNull EventPriority priority, @NotNull EventExecutor executor, @NotNull Plugin plugin, boolean ignoreCancelled);
+ 
++    // Prism start - add event order
++    /**
++     * Registers the specified executor to the given event class
++     *
++     * @param event Event type to register
++     * @param listener Listener to register
++     * @param priority Priority to register this event at
++     * @param order Order within the supplied priority
++     * @param executor EventExecutor to register
++     * @param plugin Plugin to register
++     * @param ignoreCancelled Whether to pass cancelled events or not
++     */
++    public void registerEvent(@NotNull Class<? extends Event> event, @NotNull Listener listener, @NotNull EventPriority priority, final int order, @NotNull EventExecutor executor, @NotNull Plugin plugin, boolean ignoreCancelled);
++    // Prism end - add event order
++
+     /**
+      * Enables the specified plugin
+      * <p>
+diff --git a/src/main/java/org/bukkit/plugin/RegisteredListener.java b/src/main/java/org/bukkit/plugin/RegisteredListener.java
+index 2e1d2042916aec6da58a7ceecc7a166661c3c83f..b91a17621f049e7386d66fcc93c9d6690fc1aaa1 100644
+--- a/src/main/java/org/bukkit/plugin/RegisteredListener.java
++++ b/src/main/java/org/bukkit/plugin/RegisteredListener.java
+@@ -14,17 +14,27 @@ public class RegisteredListener {
+ 
+     private final Listener listener;
+     private final EventPriority priority;
++    // Prism start - add event order
++    private final int order;
++    // Prism end - add event order
+     private final Plugin plugin;
+     private final EventExecutor executor;
+     private final boolean ignoreCancelled;
+ 
+     public RegisteredListener(@NotNull final Listener listener, @NotNull final EventExecutor executor, @NotNull final EventPriority priority, @NotNull final Plugin plugin, final boolean ignoreCancelled) {
++        this(listener, executor, priority, 0, plugin, ignoreCancelled);
++    }
++
++    // Prism start - add event order
++    public RegisteredListener(@NotNull final Listener listener, @NotNull final EventExecutor executor, @NotNull final EventPriority priority, final int order, @NotNull final Plugin plugin, final boolean ignoreCancelled) {
+         this.listener = listener;
+         this.priority = priority;
+         this.plugin = plugin;
+         this.executor = executor;
+         this.ignoreCancelled = ignoreCancelled;
++        this.order = order;
+     }
++    // Prism end - add event order
+ 
+     /**
+      * Gets the listener for this registration
+@@ -56,6 +66,17 @@ public class RegisteredListener {
+         return priority;
+     }
+ 
++    // Prism start - add event order
++    /**
++     * Gets the order for this registration within its priority.
++     *
++     * @return The registered order
++     */
++    public int getOrder() {
++        return order;
++    }
++    // Prism end - add event order
++
+     /**
+      * Calls the event executor
+      *
+@@ -97,6 +118,7 @@ public class RegisteredListener {
+             + "\", listener=\"" + this.listener
+             + "\", executor=\"" + this.executor
+             + "\", priority=\"" + this.priority.name() + " (" + this.priority.getSlot() + ")"
++            + "\", order=\"" + this.order + "\""
+             + "\", ignoringCancelled=" + this.ignoreCancelled
+             + "}";
+     }
+diff --git a/src/main/java/org/bukkit/plugin/SimplePluginManager.java b/src/main/java/org/bukkit/plugin/SimplePluginManager.java
+index d1a13d8893ffbbd2a3f90ec8f89bd584ef96032e..b7287110486e6264b6a995db09a91db8d936b692 100644
+--- a/src/main/java/org/bukkit/plugin/SimplePluginManager.java
++++ b/src/main/java/org/bukkit/plugin/SimplePluginManager.java
+@@ -692,9 +692,16 @@ public final class SimplePluginManager implements PluginManager {
+ 
+     @Override
+     public void registerEvent(@NotNull Class<? extends Event> event, @NotNull Listener listener, @NotNull EventPriority priority, @NotNull EventExecutor executor, @NotNull Plugin plugin) {
+-        registerEvent(event, listener, priority, executor, plugin, false);
++        registerEvent(event, listener, priority, 0, executor, plugin, false);
+     }
+ 
++    // Prism start - add event order
++    @Override
++    public void registerEvent(@NotNull Class<? extends Event> event, @NotNull Listener listener, @NotNull EventPriority priority, final int order, @NotNull EventExecutor executor, @NotNull Plugin plugin) {
++        registerEvent(event, listener, priority, order, executor, plugin, false);
++    }
++    // Prism end - add event order
++
+     /**
+      * Registers the given event to the specified listener using a directly
+      * passed EventExecutor
+@@ -709,18 +716,38 @@ public final class SimplePluginManager implements PluginManager {
+      */
+     @Override
+     public void registerEvent(@NotNull Class<? extends Event> event, @NotNull Listener listener, @NotNull EventPriority priority, @NotNull EventExecutor executor, @NotNull Plugin plugin, boolean ignoreCancelled) {
++        registerEvent(event, listener, priority, 0, executor, plugin, ignoreCancelled);
++    }
++
++    // Prism start - add event order
++    /**
++     * Registers the given event to the specified listener using a directly
++     * passed EventExecutor
++     *
++     * @param event Event class to register
++     * @param listener PlayerListener to register
++     * @param priority Priority of this event
++     * @param order Order within the supplied priority
++     * @param executor EventExecutor to register
++     * @param plugin Plugin to register
++     * @param ignoreCancelled Do not call executor if event was already
++     *     cancelled
++     */
++    @Override
++    public void registerEvent(@NotNull Class<? extends Event> event, @NotNull Listener listener, @NotNull EventPriority priority, final int order, @NotNull EventExecutor executor, @NotNull Plugin plugin, boolean ignoreCancelled) {
+         Preconditions.checkArgument(listener != null, "Listener cannot be null");
+         Preconditions.checkArgument(priority != null, "Priority cannot be null");
+         Preconditions.checkArgument(executor != null, "Executor cannot be null");
+         Preconditions.checkArgument(plugin != null, "Plugin cannot be null");
+-        if (true) {this.paperPluginManager.registerEvent(event, listener, priority, executor, plugin, ignoreCancelled); return;} // Paper
++        if (true) {this.paperPluginManager.registerEvent(event, listener, priority, order, executor, plugin, ignoreCancelled); return;} // Paper
+ 
+         if (!plugin.isEnabled()) {
+             throw new IllegalPluginAccessException("Plugin attempted to register " + event + " while not enabled");
+         }
+ 
+-        getEventListeners(event).register(new RegisteredListener(listener, executor, priority, plugin, ignoreCancelled));
++        getEventListeners(event).register(new RegisteredListener(listener, executor, priority, order, plugin, ignoreCancelled));
+     }
++    // Prism end - add event order
+ 
+     @NotNull
+     private HandlerList getEventListeners(@NotNull Class<? extends Event> type) {
+diff --git a/src/main/java/org/bukkit/plugin/TimedRegisteredListener.java b/src/main/java/org/bukkit/plugin/TimedRegisteredListener.java
+index ef154032d5ce82cc83af80d2e09875f1de96f49d..990bcd112c430f2ead9db4222b47265c6ba85502 100644
+--- a/src/main/java/org/bukkit/plugin/TimedRegisteredListener.java
++++ b/src/main/java/org/bukkit/plugin/TimedRegisteredListener.java
+@@ -20,9 +20,15 @@ public class TimedRegisteredListener extends RegisteredListener {
+     private boolean multiple = false;
+ 
+     public TimedRegisteredListener(@NotNull final Listener pluginListener, @NotNull final EventExecutor eventExecutor, @NotNull final EventPriority eventPriority, @NotNull final Plugin registeredPlugin, final boolean listenCancelled) {
+-        super(pluginListener, eventExecutor, eventPriority, registeredPlugin, listenCancelled);
++        this(pluginListener, eventExecutor, eventPriority, 0, registeredPlugin, listenCancelled);
+     }
+ 
++    // Prism start - add event order
++    public TimedRegisteredListener(@NotNull final Listener pluginListener, @NotNull final EventExecutor eventExecutor, @NotNull final EventPriority eventPriority, final int order, @NotNull final Plugin registeredPlugin, final boolean listenCancelled) {
++        super(pluginListener, eventExecutor, eventPriority, order, registeredPlugin, listenCancelled);
++    }
++    // Prism end - add event order
++
+     @Override
+     public void callEvent(@NotNull Event event) throws EventException {
+         if (event.isAsynchronous()) {
+diff --git a/src/main/java/org/bukkit/plugin/java/JavaPluginLoader.java b/src/main/java/org/bukkit/plugin/java/JavaPluginLoader.java
+index a9fdb5f83f23ca33b865377537c4a6120c930f9d..6f9800641d8afc0667fd5497c9f5a0437c47c2b6 100644
+--- a/src/main/java/org/bukkit/plugin/java/JavaPluginLoader.java
++++ b/src/main/java/org/bukkit/plugin/java/JavaPluginLoader.java
+@@ -311,7 +311,7 @@ public final class JavaPluginLoader implements PluginLoader {
+                     }
+                 }
+             };
+-            eventSet.add(new RegisteredListener(listener, executor, eh.priority(), plugin, eh.ignoreCancelled()));
++            eventSet.add(new RegisteredListener(listener, executor, eh.priority(), eh.order(), plugin, eh.ignoreCancelled())); // Prism - add event order
+         }
+         return ret;
+     }

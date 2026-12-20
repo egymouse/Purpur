@@ -1,0 +1,20 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: egymouse <93432838+egymouse@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 13:25:29 +0800
+Subject: [PATCH] Allow crits while sprinting
+
+
+diff --git a/net/minecraft/world/entity/player/Player.java b/net/minecraft/world/entity/player/Player.java
+index 113422b9ea1d5bb286329cffad82e5f1acb03f2b..52f98ae49ba0a2046e58fbf3fb4ac0f07d22235b 100644
+--- a/net/minecraft/world/entity/player/Player.java
++++ b/net/minecraft/world/entity/player/Player.java
+@@ -1226,8 +1226,7 @@ public abstract class Player extends Avatar implements ContainerUser {
+             && !this.isInWater()
+             && !this.isMobilityRestricted()
+             && !this.isPassenger()
+-            && entity instanceof LivingEntity
+-            && !this.isSprinting();
++            && entity instanceof LivingEntity; // Prism - allow crits while sprinting
+     }
+ 
+     private boolean isSweepAttack(final boolean fullStrengthAttack, final boolean criticalAttack, final boolean knockbackAttack) {

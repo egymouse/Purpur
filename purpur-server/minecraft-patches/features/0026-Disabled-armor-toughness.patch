@@ -1,0 +1,22 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: egymouse <93432838+egymouse@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 13:25:32 +0800
+Subject: [PATCH] Disabled armor toughness
+
+
+diff --git a/net/minecraft/world/damagesource/CombatRules.java b/net/minecraft/world/damagesource/CombatRules.java
+index bd3f7aabc90fb07e4d60a06daad33f2e6ecabf87..aa4367fc21f8175a112eac7d958dce14a4a45584 100644
+--- a/net/minecraft/world/damagesource/CombatRules.java
++++ b/net/minecraft/world/damagesource/CombatRules.java
+@@ -15,8 +15,9 @@ public class CombatRules {
+     public static float getDamageAfterAbsorb(
+         final LivingEntity victim, final float damage, final DamageSource source, final float totalArmor, final float armorToughness
+     ) {
+-        float toughness = 2.0F + armorToughness / 4.0F;
+-        float realArmor = Math.clamp(totalArmor - damage / toughness, totalArmor * 0.2F, org.purpurmc.purpur.PurpurConfig.limitArmor ? 20F : Float.MAX_VALUE); // Purpur - Add attribute clamping and armor limit config
++        // Prism start - disable armor toughness
++        float realArmor = Math.min(totalArmor, org.purpurmc.purpur.PurpurConfig.limitArmor ? 20F : Float.MAX_VALUE);
++        // Prism end - disable armor toughness
+         float armorFraction = realArmor / 25.0F;
+         ItemStack weaponItem = source.getWeaponItem();
+         float modifiedArmorFraction;

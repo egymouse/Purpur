@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: egymouse <93432838+egymouse@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 13:25:32 +0800
+Subject: [PATCH] Fire TridentLoyaltyReturnEvent on loyalty trident return
+
+
+diff --git a/net/minecraft/world/entity/projectile/arrow/ThrownTrident.java b/net/minecraft/world/entity/projectile/arrow/ThrownTrident.java
+index ed1bdc75403661c91e0a3f3782ea67c34d7aad8f..a6a09a6320162adae775e3ef4369833dfe1bb377 100644
+--- a/net/minecraft/world/entity/projectile/arrow/ThrownTrident.java
++++ b/net/minecraft/world/entity/projectile/arrow/ThrownTrident.java
+@@ -204,6 +204,21 @@ public class ThrownTrident extends AbstractArrow {
+     @Override
+     public void playerTouch(final Player player) {
+         if (this.ownedBy(player) || this.getOwner() == null) {
++            // Prism start - fire an event for loyalty trident returns, including the full-inventory case
++            if (this.ownedBy(player) && this.isNoPhysics() && !this.level().isClientSide()) {
++                ItemStack itemstack = this.getPickupItem();
++                org.bukkit.event.entity.TridentLoyaltyReturnEvent event = new org.bukkit.event.entity.TridentLoyaltyReturnEvent(
++                    (org.bukkit.entity.Player) player.getBukkitEntity(),
++                    (org.bukkit.entity.Trident) this.getBukkitEntity(),
++                    org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(itemstack),
++                    player.getInventory().canHold(itemstack) > 0
++                );
++                this.level().getCraftServer().getPluginManager().callEvent(event);
++                if (event.isCancelled()) {
++                    return;
++                }
++            }
++            // Prism end - fire an event for loyalty trident returns, including the full-inventory case
+             super.playerTouch(player);
+         }
+     }
