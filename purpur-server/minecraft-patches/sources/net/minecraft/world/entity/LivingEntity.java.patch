@@ -128,6 +128,15 @@
          }
  
          this.dropEquipment(level);
+@@ -3057,7 +_,7 @@
+                 }
+             }
+             // Paper end - Prevent excessive velocity through repeated crits
+-            this.setDeltaMovement(movement.x, Math.max(jumpPower, movement.y), movement.z);
++            this.setDeltaMovement(movement.x, jumpPower, movement.z);
+             if (this.isSprinting()) {
+                 float angle = this.getYRot() * Mth.DEG_TO_RAD;
+                 if (canCrit) // Paper - Prevent excessive velocity through repeated crits
 @@ -3295,6 +_,7 @@
              float dmg = (float)(diff * 10.0 - 3.0);
              if (dmg > 0.0F) {
