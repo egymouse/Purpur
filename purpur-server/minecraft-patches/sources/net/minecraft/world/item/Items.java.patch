@@ -9,6 +9,95 @@
      public static final Item CREAKING_HEART = registerBlock(BlockItemIds.CREAKING_HEART, Blocks.CREAKING_HEART);
      public static final Item CHEST = registerBlock(
          BlockItemIds.CHEST,
+@@ -1620,56 +_,60 @@
+         ItemIds.NETHERITE_INGOT, new Item.Properties().fireResistant().trimMaterial(TrimMaterials.NETHERITE)
+     );
+     public static final Item NETHERITE_SCRAP = registerItem(ItemIds.NETHERITE_SCRAP, new Item.Properties().fireResistant());
++    private static final float SWORD_ATTACK_DAMAGE_BASELINE = 4F;
++    private static final float SHOVEL_ATTACK_DAMAGE_BASELINE = 1F;
++    private static final float PICKAXE_ATTACK_DAMAGE_BASELINE = 2F;
++    private static final float AXE_ATTACK_DAMAGE_BASELINE = 3F;
+     public static final Item WOODEN_SWORD = registerItem(
+-        ItemIds.WOODEN_SWORD, new Item.Properties().sword(ToolMaterial.WOOD, 3.0F, -2.4F).cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_ITEMS_LARGE)
++        ItemIds.WOODEN_SWORD, new Item.Properties().sword(ToolMaterial.WOOD, SWORD_ATTACK_DAMAGE_BASELINE, -2.4F).cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_ITEMS_LARGE)
+     );
+     public static final Item WOODEN_SHOVEL = registerItem(
+-        ItemIds.WOODEN_SHOVEL, new Item.Properties().shovel(ToolMaterial.WOOD, 1.5F, -3.0F).cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_ITEMS_LARGE)
++        ItemIds.WOODEN_SHOVEL, new Item.Properties().shovel(ToolMaterial.WOOD, SHOVEL_ATTACK_DAMAGE_BASELINE, -3.0F).cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_ITEMS_LARGE)
+     );
+     public static final Item WOODEN_PICKAXE = registerItem(
+-        ItemIds.WOODEN_PICKAXE, new Item.Properties().pickaxe(ToolMaterial.WOOD, 1.0F, -2.8F).cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_ITEMS_LARGE)
++        ItemIds.WOODEN_PICKAXE, new Item.Properties().pickaxe(ToolMaterial.WOOD, PICKAXE_ATTACK_DAMAGE_BASELINE, -2.8F).cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_ITEMS_LARGE)
+     );
+     public static final Item WOODEN_AXE = registerItem(
+-        ItemIds.WOODEN_AXE, new Item.Properties().axe(ToolMaterial.WOOD, 6.0F, -3.2F).cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_ITEMS_LARGE)
++        ItemIds.WOODEN_AXE, new Item.Properties().axe(ToolMaterial.WOOD, AXE_ATTACK_DAMAGE_BASELINE, -3.2F).cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_ITEMS_LARGE)
+     );
+     public static final Item WOODEN_HOE = registerItem(
+         ItemIds.WOODEN_HOE, new Item.Properties().hoe(ToolMaterial.WOOD, 0.0F, -3.0F).cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_ITEMS_LARGE)
+     );
+-    public static final Item COPPER_SWORD = registerItem(ItemIds.COPPER_SWORD, new Item.Properties().sword(ToolMaterial.COPPER, 3.0F, -2.4F));
+-    public static final Item COPPER_SHOVEL = registerItem(ItemIds.COPPER_SHOVEL, new Item.Properties().shovel(ToolMaterial.COPPER, 1.5F, -3.0F));
+-    public static final Item COPPER_PICKAXE = registerItem(ItemIds.COPPER_PICKAXE, new Item.Properties().pickaxe(ToolMaterial.COPPER, 1.0F, -2.8F));
+-    public static final Item COPPER_AXE = registerItem(ItemIds.COPPER_AXE, new Item.Properties().axe(ToolMaterial.COPPER, 7.0F, -3.2F));
++    public static final Item COPPER_SWORD = registerItem(ItemIds.COPPER_SWORD, new Item.Properties().sword(ToolMaterial.COPPER, SWORD_ATTACK_DAMAGE_BASELINE, -2.4F));
++    public static final Item COPPER_SHOVEL = registerItem(ItemIds.COPPER_SHOVEL, new Item.Properties().shovel(ToolMaterial.COPPER, SHOVEL_ATTACK_DAMAGE_BASELINE, -3.0F));
++    public static final Item COPPER_PICKAXE = registerItem(ItemIds.COPPER_PICKAXE, new Item.Properties().pickaxe(ToolMaterial.COPPER, PICKAXE_ATTACK_DAMAGE_BASELINE, -2.8F));
++    public static final Item COPPER_AXE = registerItem(ItemIds.COPPER_AXE, new Item.Properties().axe(ToolMaterial.COPPER, AXE_ATTACK_DAMAGE_BASELINE, -3.2F));
+     public static final Item COPPER_HOE = registerItem(ItemIds.COPPER_HOE, new Item.Properties().hoe(ToolMaterial.COPPER, -1.0F, -2.0F));
+-    public static final Item STONE_SWORD = registerItem(ItemIds.STONE_SWORD, new Item.Properties().sword(ToolMaterial.STONE, 3.0F, -2.4F));
+-    public static final Item STONE_SHOVEL = registerItem(ItemIds.STONE_SHOVEL, new Item.Properties().shovel(ToolMaterial.STONE, 1.5F, -3.0F));
+-    public static final Item STONE_PICKAXE = registerItem(ItemIds.STONE_PICKAXE, new Item.Properties().pickaxe(ToolMaterial.STONE, 1.0F, -2.8F));
+-    public static final Item STONE_AXE = registerItem(ItemIds.STONE_AXE, new Item.Properties().axe(ToolMaterial.STONE, 7.0F, -3.2F));
++    public static final Item STONE_SWORD = registerItem(ItemIds.STONE_SWORD, new Item.Properties().sword(ToolMaterial.STONE, SWORD_ATTACK_DAMAGE_BASELINE, -2.4F));
++    public static final Item STONE_SHOVEL = registerItem(ItemIds.STONE_SHOVEL, new Item.Properties().shovel(ToolMaterial.STONE, SHOVEL_ATTACK_DAMAGE_BASELINE, -3.0F));
++    public static final Item STONE_PICKAXE = registerItem(ItemIds.STONE_PICKAXE, new Item.Properties().pickaxe(ToolMaterial.STONE, PICKAXE_ATTACK_DAMAGE_BASELINE, -2.8F));
++    public static final Item STONE_AXE = registerItem(ItemIds.STONE_AXE, new Item.Properties().axe(ToolMaterial.STONE, AXE_ATTACK_DAMAGE_BASELINE, -3.2F));
+     public static final Item STONE_HOE = registerItem(ItemIds.STONE_HOE, new Item.Properties().hoe(ToolMaterial.STONE, -1.0F, -2.0F));
+-    public static final Item GOLDEN_SWORD = registerItem(ItemIds.GOLDEN_SWORD, new Item.Properties().sword(ToolMaterial.GOLD, 3.0F, -2.4F));
+-    public static final Item GOLDEN_SHOVEL = registerItem(ItemIds.GOLDEN_SHOVEL, new Item.Properties().shovel(ToolMaterial.GOLD, 1.5F, -3.0F));
+-    public static final Item GOLDEN_PICKAXE = registerItem(ItemIds.GOLDEN_PICKAXE, new Item.Properties().pickaxe(ToolMaterial.GOLD, 1.0F, -2.8F));
+-    public static final Item GOLDEN_AXE = registerItem(ItemIds.GOLDEN_AXE, new Item.Properties().axe(ToolMaterial.GOLD, 6.0F, -3.0F));
++    public static final Item GOLDEN_SWORD = registerItem(ItemIds.GOLDEN_SWORD, new Item.Properties().sword(ToolMaterial.GOLD, SWORD_ATTACK_DAMAGE_BASELINE, -2.4F));
++    public static final Item GOLDEN_SHOVEL = registerItem(ItemIds.GOLDEN_SHOVEL, new Item.Properties().shovel(ToolMaterial.GOLD, SHOVEL_ATTACK_DAMAGE_BASELINE, -3.0F));
++    public static final Item GOLDEN_PICKAXE = registerItem(ItemIds.GOLDEN_PICKAXE, new Item.Properties().pickaxe(ToolMaterial.GOLD, PICKAXE_ATTACK_DAMAGE_BASELINE, -2.8F));
++    public static final Item GOLDEN_AXE = registerItem(ItemIds.GOLDEN_AXE, new Item.Properties().axe(ToolMaterial.GOLD, AXE_ATTACK_DAMAGE_BASELINE, -3.0F));
+     public static final Item GOLDEN_HOE = registerItem(ItemIds.GOLDEN_HOE, new Item.Properties().hoe(ToolMaterial.GOLD, 0.0F, -3.0F));
+-    public static final Item IRON_SWORD = registerItem(ItemIds.IRON_SWORD, new Item.Properties().sword(ToolMaterial.IRON, 3.0F, -2.4F));
+-    public static final Item IRON_SHOVEL = registerItem(ItemIds.IRON_SHOVEL, new Item.Properties().shovel(ToolMaterial.IRON, 1.5F, -3.0F));
+-    public static final Item IRON_PICKAXE = registerItem(ItemIds.IRON_PICKAXE, new Item.Properties().pickaxe(ToolMaterial.IRON, 1.0F, -2.8F));
+-    public static final Item IRON_AXE = registerItem(ItemIds.IRON_AXE, new Item.Properties().axe(ToolMaterial.IRON, 6.0F, -3.1F));
++    public static final Item IRON_SWORD = registerItem(ItemIds.IRON_SWORD, new Item.Properties().sword(ToolMaterial.IRON, SWORD_ATTACK_DAMAGE_BASELINE, -2.4F));
++    public static final Item IRON_SHOVEL = registerItem(ItemIds.IRON_SHOVEL, new Item.Properties().shovel(ToolMaterial.IRON, SHOVEL_ATTACK_DAMAGE_BASELINE, -3.0F));
++    public static final Item IRON_PICKAXE = registerItem(ItemIds.IRON_PICKAXE, new Item.Properties().pickaxe(ToolMaterial.IRON, PICKAXE_ATTACK_DAMAGE_BASELINE, -2.8F));
++    public static final Item IRON_AXE = registerItem(ItemIds.IRON_AXE, new Item.Properties().axe(ToolMaterial.IRON, AXE_ATTACK_DAMAGE_BASELINE, -3.1F));
+     public static final Item IRON_HOE = registerItem(ItemIds.IRON_HOE, new Item.Properties().hoe(ToolMaterial.IRON, -2.0F, -1.0F));
+-    public static final Item DIAMOND_SWORD = registerItem(ItemIds.DIAMOND_SWORD, new Item.Properties().sword(ToolMaterial.DIAMOND, 3.0F, -2.4F));
+-    public static final Item DIAMOND_SHOVEL = registerItem(ItemIds.DIAMOND_SHOVEL, new Item.Properties().shovel(ToolMaterial.DIAMOND, 1.5F, -3.0F));
+-    public static final Item DIAMOND_PICKAXE = registerItem(ItemIds.DIAMOND_PICKAXE, new Item.Properties().pickaxe(ToolMaterial.DIAMOND, 1.0F, -2.8F));
+-    public static final Item DIAMOND_AXE = registerItem(ItemIds.DIAMOND_AXE, new Item.Properties().axe(ToolMaterial.DIAMOND, 5.0F, -3.0F));
++    public static final Item DIAMOND_SWORD = registerItem(ItemIds.DIAMOND_SWORD, new Item.Properties().sword(ToolMaterial.DIAMOND, SWORD_ATTACK_DAMAGE_BASELINE, -2.4F));
++    public static final Item DIAMOND_SHOVEL = registerItem(ItemIds.DIAMOND_SHOVEL, new Item.Properties().shovel(ToolMaterial.DIAMOND, SHOVEL_ATTACK_DAMAGE_BASELINE, -3.0F));
++    public static final Item DIAMOND_PICKAXE = registerItem(ItemIds.DIAMOND_PICKAXE, new Item.Properties().pickaxe(ToolMaterial.DIAMOND, PICKAXE_ATTACK_DAMAGE_BASELINE, -2.8F));
++    public static final Item DIAMOND_AXE = registerItem(ItemIds.DIAMOND_AXE, new Item.Properties().axe(ToolMaterial.DIAMOND, AXE_ATTACK_DAMAGE_BASELINE, -3.0F));
+     public static final Item DIAMOND_HOE = registerItem(ItemIds.DIAMOND_HOE, new Item.Properties().hoe(ToolMaterial.DIAMOND, -3.0F, 0.0F));
+     public static final Item NETHERITE_SWORD = registerItem(
+-        ItemIds.NETHERITE_SWORD, new Item.Properties().sword(ToolMaterial.NETHERITE, 3.0F, -2.4F).fireResistant()
++        ItemIds.NETHERITE_SWORD, new Item.Properties().sword(ToolMaterial.NETHERITE, SWORD_ATTACK_DAMAGE_BASELINE, -2.4F).fireResistant()
+     );
+     public static final Item NETHERITE_SHOVEL = registerItem(
+-        ItemIds.NETHERITE_SHOVEL, new Item.Properties().shovel(ToolMaterial.NETHERITE, 1.5F, -3.0F).fireResistant()
++        ItemIds.NETHERITE_SHOVEL, new Item.Properties().shovel(ToolMaterial.NETHERITE, SHOVEL_ATTACK_DAMAGE_BASELINE, -3.0F).fireResistant()
+     );
+     public static final Item NETHERITE_PICKAXE = registerItem(
+-        ItemIds.NETHERITE_PICKAXE, new Item.Properties().pickaxe(ToolMaterial.NETHERITE, 1.0F, -2.8F).fireResistant()
++        ItemIds.NETHERITE_PICKAXE, new Item.Properties().pickaxe(ToolMaterial.NETHERITE, PICKAXE_ATTACK_DAMAGE_BASELINE, -2.8F).fireResistant()
+     );
+-    public static final Item NETHERITE_AXE = registerItem(ItemIds.NETHERITE_AXE, new Item.Properties().axe(ToolMaterial.NETHERITE, 5.0F, -3.0F).fireResistant());
++    public static final Item NETHERITE_AXE = registerItem(ItemIds.NETHERITE_AXE, new Item.Properties().axe(ToolMaterial.NETHERITE, AXE_ATTACK_DAMAGE_BASELINE, -3.0F).fireResistant());
+     public static final Item NETHERITE_HOE = registerItem(ItemIds.NETHERITE_HOE, new Item.Properties().hoe(ToolMaterial.NETHERITE, -4.0F, 0.0F).fireResistant());
+     public static final Item STICK = registerItem(ItemIds.STICK, new Item.Properties().cookingFuel(ContextIntProviders.COOKING_TIME_DRY_PLANTS));
+     public static final Item MUSHROOM_STEW = registerItem(
 @@ -2770,7 +_,7 @@
      );
      public static final Item GLOW_BERRIES = registerItem(
