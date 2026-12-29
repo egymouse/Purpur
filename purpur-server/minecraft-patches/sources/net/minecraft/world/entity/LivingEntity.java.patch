@@ -128,6 +128,15 @@
          }
  
          this.dropEquipment(level);
+@@ -2468,7 +_,7 @@
+             // Cast the passed in double down to a float as double -> float -> double is lossy.
+             // If last damage is a (float) 3.2 (since the events use doubles), we cannot compare
+             // the new damage value of this damage instance by upcasting it again to a double as 3.2 != (double) (float) 3.2.
+-            if (mod.floatValue() < invulnerabilityRelatedLastDamage) return 0.0;
++            if (mod < invulnerabilityRelatedLastDamage) return -mod;
+             return (double) -invulnerabilityRelatedLastDamage;
+         };
+         final float originalInvulnerabilityReduction = invulnerabilityReductionEquation.apply((double) damage).floatValue();
 @@ -3057,7 +_,7 @@
                  }
              }
