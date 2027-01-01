@@ -1,0 +1,438 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: egymouse <93432838+egymouse@users.noreply.github.com>
+Date: Fri, 1 Jan 2027 17:37:17 +0800
+Subject: [PATCH] Add barrier visualization
+
+
+diff --git a/net/minecraft/network/protocol/game/ClientboundLevelChunkPacketData.java b/net/minecraft/network/protocol/game/ClientboundLevelChunkPacketData.java
+index a7eddce16fa0984db0ac98ef17b856ee2bfae7dc..650dc3b2c1ee4f7d257031b4387defab0c0720ad 100644
+--- a/net/minecraft/network/protocol/game/ClientboundLevelChunkPacketData.java
++++ b/net/minecraft/network/protocol/game/ClientboundLevelChunkPacketData.java
+@@ -8,6 +8,7 @@ import java.util.List;
+ import java.util.Map;
+ import java.util.Optional;
+ import java.util.Map.Entry;
++import java.util.function.IntUnaryOperator; // Purpur - Barrier visualization
+ import java.util.stream.Collectors;
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.core.SectionPos;
+@@ -67,17 +68,22 @@ public class ClientboundLevelChunkPacketData {
+         this(levelChunk, null);
+     }
+     public ClientboundLevelChunkPacketData(final LevelChunk levelChunk, final io.papermc.paper.antixray.ChunkPacketInfo<net.minecraft.world.level.block.state.BlockState> chunkPacketInfo) {
++        this(levelChunk, chunkPacketInfo, null); // Purpur - Barrier visualization
++    }
++    // Purpur start - Barrier visualization
++    public ClientboundLevelChunkPacketData(final LevelChunk levelChunk, final io.papermc.paper.antixray.ChunkPacketInfo<net.minecraft.world.level.block.state.BlockState> chunkPacketInfo, final @Nullable IntUnaryOperator blockStateIdMapper) {
++        // Purpur end - Barrier visualization
+         // Paper end - Anti-Xray - Add chunk packet info
+         this.heightmaps = levelChunk.getHeightmaps()
+             .stream()
+             .filter(entryx -> ((Heightmap.Types)entryx.getKey()).sendToClient())
+             .collect(Collectors.toMap(Entry::getKey, entryx -> (long[])((Heightmap)entryx.getValue()).getRawData().clone()));
+-        this.buffer = new byte[calculateChunkSize(levelChunk)];
++        this.buffer = new byte[calculateChunkSize(levelChunk, blockStateIdMapper)];
+         // Paper start - Anti-Xray - Add chunk packet info
+         if (chunkPacketInfo != null) {
+             chunkPacketInfo.setBuffer(this.buffer);
+         }
+-        extractChunkData(new FriendlyByteBuf(this.getWriteBuffer()), levelChunk, chunkPacketInfo);
++        extractChunkData(new FriendlyByteBuf(this.getWriteBuffer()), levelChunk, chunkPacketInfo, blockStateIdMapper);
+         this.blockEntitiesData = new ArrayList<>();
+         int totalTileEntities = 0; // Paper - Handle oversized block entities in chunks
+ 
+@@ -104,14 +110,20 @@ public class ClientboundLevelChunkPacketData {
+     }
+ 
+     private static int calculateChunkSize(final LevelChunk chunk) {
++        return calculateChunkSize(chunk, null); // Purpur - Barrier visualization
++    }
++
++    // Purpur start - Barrier visualization
++    private static int calculateChunkSize(final LevelChunk chunk, final @Nullable IntUnaryOperator blockStateIdMapper) {
+         int total = 0;
+ 
+         for (LevelChunkSection section : chunk.getSections()) {
+-            total += section.getSerializedSize();
++            total += section.getSerializedSize(blockStateIdMapper);
+         }
+ 
+         return total;
+     }
++    // Purpur end - Barrier visualization
+ 
+     private ByteBuf getWriteBuffer() {
+         ByteBuf buffer = Unpooled.wrappedBuffer(this.buffer);
+@@ -125,9 +137,14 @@ public class ClientboundLevelChunkPacketData {
+         extractChunkData(buffer, chunk, null);
+     }
+     public static void extractChunkData(final FriendlyByteBuf buffer, final LevelChunk chunk, final io.papermc.paper.antixray.ChunkPacketInfo<net.minecraft.world.level.block.state.BlockState> chunkPacketInfo) {
++        extractChunkData(buffer, chunk, chunkPacketInfo, null); // Purpur - Barrier visualization
++    }
++    // Purpur start - Barrier visualization
++    public static void extractChunkData(final FriendlyByteBuf buffer, final LevelChunk chunk, final io.papermc.paper.antixray.ChunkPacketInfo<net.minecraft.world.level.block.state.BlockState> chunkPacketInfo, final @Nullable IntUnaryOperator blockStateIdMapper) {
++        // Purpur end - Barrier visualization
+         int chunkSectionIndex = 0;
+         for (LevelChunkSection section : chunk.getSections()) {
+-            section.write(buffer, chunkPacketInfo, chunkSectionIndex);
++            section.write(buffer, chunkPacketInfo, chunkSectionIndex, blockStateIdMapper); // Purpur - Barrier visualization
+             chunkSectionIndex++;
+             // Paper end - Anti-Xray - Add chunk packet info
+         }
+diff --git a/net/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket.java b/net/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket.java
+index 1b83d541378c98e3517904973e3ea4e33098a914..3f08c9a614a0bbe671b19fd11a647fb866354e2c 100644
+--- a/net/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket.java
++++ b/net/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket.java
+@@ -1,6 +1,7 @@
+ package net.minecraft.network.protocol.game;
+ 
+ import java.util.BitSet;
++import java.util.function.IntUnaryOperator; // Purpur - Barrier visualization
+ import net.minecraft.network.RegistryFriendlyByteBuf;
+ import net.minecraft.network.codec.ByteBufCodecs;
+ import net.minecraft.network.codec.StreamCodec;
+@@ -52,13 +53,26 @@ public record ClientboundLevelChunkWithLightPacket(int x, int z, ClientboundLeve
+         final @Nullable BitSet blockChangedLightSectionFilter,
+         final boolean modifyBlocks
+     ) {
++        this(levelChunk, lightEngine, skyChangedLightSectionFilter, blockChangedLightSectionFilter, modifyBlocks, null); // Purpur - Barrier visualization
++    }
++
++    // Purpur start - Barrier visualization
++    public ClientboundLevelChunkWithLightPacket(
++        final LevelChunk levelChunk,
++        final LevelLightEngine lightEngine,
++        final @Nullable BitSet skyChangedLightSectionFilter,
++        final @Nullable BitSet blockChangedLightSectionFilter,
++        final boolean modifyBlocks,
++        final @Nullable IntUnaryOperator blockStateIdMapper
++    ) {
++        // Purpur end - Barrier visualization
+         // Paper end - Anti-Xray
+         ChunkPos chunkPos = levelChunk.getPos();
+         io.papermc.paper.antixray.ChunkPacketInfo<net.minecraft.world.level.block.state.BlockState> chunkPacketInfo = modifyBlocks ? levelChunk.getLevel().chunkPacketBlockController.getChunkPacketInfo(levelChunk) : null; // Paper - Anti-Xray
+         this(
+             chunkPos.x(),
+             chunkPos.z(),
+-            new ClientboundLevelChunkPacketData(levelChunk, chunkPacketInfo), // Paper - Anti-Xray
++            new ClientboundLevelChunkPacketData(levelChunk, chunkPacketInfo, blockStateIdMapper), // Paper - Anti-Xray // Purpur - Barrier visualization
+             new ClientboundLightUpdatePacketData(chunkPos, lightEngine, skyChangedLightSectionFilter, blockChangedLightSectionFilter)
+         );
+         // Paper start - Anti-Xray - Modify blocks
+diff --git a/net/minecraft/network/protocol/game/ClientboundSectionBlocksUpdatePacket.java b/net/minecraft/network/protocol/game/ClientboundSectionBlocksUpdatePacket.java
+index a66d8fe21b7c162340ea2f6ac0b02de6093ad3b8..cd4d3632c1bb85d945a3921d8f2096ad9e0d2de5 100644
+--- a/net/minecraft/network/protocol/game/ClientboundSectionBlocksUpdatePacket.java
++++ b/net/minecraft/network/protocol/game/ClientboundSectionBlocksUpdatePacket.java
+@@ -49,6 +49,27 @@ public class ClientboundSectionBlocksUpdatePacket implements Packet<ClientGamePa
+     }
+     // Paper end - Multi Block Change API
+ 
++    // Purpur start - Barrier visualization
++    public ClientboundSectionBlocksUpdatePacket mapBlockStates(final java.util.function.UnaryOperator<BlockState> mapper) {
++        boolean changed = false;
++        final BlockState[] mappedStates = new BlockState[this.states.length];
++        for (int i = 0; i < this.states.length; i++) {
++            final BlockState mappedState = mapper.apply(this.states[i]);
++            mappedStates[i] = mappedState;
++            if (mappedState != this.states[i]) {
++                changed = true;
++            }
++        }
++        return changed ? new ClientboundSectionBlocksUpdatePacket(this.sectionPos, this.positions, mappedStates) : this;
++    }
++
++    private ClientboundSectionBlocksUpdatePacket(final SectionPos sectionPos, final short[] positions, final BlockState[] states) {
++        this.sectionPos = sectionPos;
++        this.positions = positions;
++        this.states = states;
++    }
++    // Purpur end - Barrier visualization
++
+ 
+     private ClientboundSectionBlocksUpdatePacket(final FriendlyByteBuf input) {
+         this.sectionPos = SectionPos.STREAM_CODEC.decode(input);
+diff --git a/net/minecraft/server/network/PlayerChunkSender.java b/net/minecraft/server/network/PlayerChunkSender.java
+index ecb8dd1eee1d0f8fd205a7e04ae26f3fdae843b8..4c10a7a4d2534ead73f06893345ed0287f5e8a2d 100644
+--- a/net/minecraft/server/network/PlayerChunkSender.java
++++ b/net/minecraft/server/network/PlayerChunkSender.java
+@@ -81,7 +81,12 @@ public class PlayerChunkSender {
+     public static void sendChunk(final ServerGamePacketListenerImpl connection, final ServerLevel level, final LevelChunk chunk) { // Paper - rewrite chunk system - public
+         // Paper start - Anti-Xray
+         final boolean shouldModify = level.chunkPacketBlockController.shouldModify(connection.player, chunk);
+-        connection.send(new ClientboundLevelChunkWithLightPacket(chunk, level.getLightEngine(), null, null, shouldModify));
++        // Purpur start - Barrier visualization
++        final java.util.function.IntUnaryOperator blockStateIdMapper = org.purpurmc.purpur.util.BarrierVisualization.isEnabled(level)
++            ? org.purpurmc.purpur.util.BarrierVisualization.stateIdMapper()
++            : null;
++        connection.send(new ClientboundLevelChunkWithLightPacket(chunk, level.getLightEngine(), null, null, shouldModify, blockStateIdMapper));
++        // Purpur end - Barrier visualization
+         // Paper end - Anti-Xray
+         // Paper start - PlayerChunkLoadEvent
+         if (io.papermc.paper.event.packet.PlayerChunkLoadEvent.getHandlerList().getRegisteredListeners().length > 0) {
+diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+index 43ca9d1d3bd9da2bd5dfa1fc2d46cd26ee5624a8..23aa41e5bcc389256289d1c086f1da5bcaf53877 100644
+--- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+@@ -3,6 +3,7 @@ package net.minecraft.server.network;
+ import com.google.common.primitives.Floats;
+ import com.mojang.authlib.GameProfile;
+ import com.mojang.logging.LogUtils;
++import io.netty.channel.ChannelFutureListener; // Purpur - Barrier visualization
+ import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
+ import it.unimi.dsi.fastutil.ints.Int2ObjectMap.Entry;
+ import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+@@ -73,6 +74,7 @@ import net.minecraft.network.protocol.game.ClientboundPlaceGhostRecipePacket;
+ import net.minecraft.network.protocol.game.ClientboundPlayerChatPacket;
+ import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+ import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
++import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket; // Purpur - Barrier visualization
+ import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
+ import net.minecraft.network.protocol.game.ClientboundStartConfigurationPacket;
+ import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
+@@ -223,6 +225,7 @@ import net.minecraft.world.phys.shapes.BooleanOp;
+ import net.minecraft.world.phys.shapes.Shapes;
+ import net.minecraft.world.phys.shapes.VoxelShape;
+ import org.jspecify.annotations.Nullable;
++import org.purpurmc.purpur.util.BarrierVisualization; // Purpur - Barrier visualization
+ import org.slf4j.Logger;
+ 
+ // CraftBukkit start
+@@ -354,6 +357,28 @@ public class ServerGamePacketListenerImpl
+         this.playerGameConnection = new io.papermc.paper.connection.PaperPlayerGameConnection(this); // Paper
+     }
+ 
++    // Purpur start - Barrier visualization
++    @Override
++    public void send(final Packet<?> packet, final @Nullable ChannelFutureListener listener) {
++        if (this.player != null && BarrierVisualization.isEnabled(this.player.level())) {
++            if (packet instanceof ClientboundBlockUpdatePacket blockUpdate) {
++                final BlockState mappedState = BarrierVisualization.mapState(blockUpdate.getBlockState());
++                if (mappedState != blockUpdate.getBlockState()) {
++                    super.send(new ClientboundBlockUpdatePacket(blockUpdate.getPos(), mappedState), listener);
++                    return;
++                }
++            } else if (packet instanceof ClientboundSectionBlocksUpdatePacket sectionUpdate) {
++                final ClientboundSectionBlocksUpdatePacket mappedPacket = sectionUpdate.mapBlockStates(BarrierVisualization.stateMapper());
++                if (mappedPacket != sectionUpdate) {
++                    super.send(mappedPacket, listener);
++                    return;
++                }
++            }
++        }
++        super.send(packet, listener);
++    }
++    // Purpur end - Barrier visualization
++
+     // Paper start - configuration phase API
+     @Override
+     public io.papermc.paper.connection.PlayerCommonConnection getApiConnection() {
+diff --git a/net/minecraft/world/level/chunk/LevelChunkSection.java b/net/minecraft/world/level/chunk/LevelChunkSection.java
+index c7791b704bb9e293edfa23c323ddd0bcdf60393b..443350aade7edc6bef024340ab13eceeb54ab523 100644
+--- a/net/minecraft/world/level/chunk/LevelChunkSection.java
++++ b/net/minecraft/world/level/chunk/LevelChunkSection.java
+@@ -1,15 +1,19 @@
+ package net.minecraft.world.level.chunk;
+ 
++import java.util.function.IntUnaryOperator; // Purpur - Barrier visualization
+ import java.util.function.Predicate;
+ import net.minecraft.core.Holder;
+ import net.minecraft.network.FriendlyByteBuf;
+ import net.minecraft.world.level.biome.Biome;
+ import net.minecraft.world.level.biome.BiomeResolver;
++import net.minecraft.world.level.block.Blocks; // Purpur - Barrier visualization
+ import net.minecraft.world.level.block.state.BlockState;
+ import net.minecraft.world.level.material.FluidState;
++import org.jspecify.annotations.Nullable; // Purpur - Barrier visualization
+ 
+ public class LevelChunkSection implements ca.spottedleaf.moonrise.patches.block_counting.BlockCountingChunkSection { // Paper - block counting
+     public static final int BIOME_CONTAINER_BITS = 2;
++    private static final Predicate<BlockState> BARRIER_STATE_PREDICATE = state -> state.is(Blocks.BARRIER); // Purpur - Barrier visualization
+     short nonEmptyBlockCount; // Paper - package private
+     private short fluidCount;
+     private short tickingBlockCount;
+@@ -287,16 +291,32 @@ public class LevelChunkSection implements ca.spottedleaf.moonrise.patches.block_
+         this.write(buffer, null, 0);
+     }
+     public void write(final FriendlyByteBuf buffer, final io.papermc.paper.antixray.ChunkPacketInfo<BlockState> chunkPacketInfo, final int chunkSectionIndex) {
++        this.write(buffer, chunkPacketInfo, chunkSectionIndex, null); // Purpur - Barrier visualization
++    }
++
++    // Purpur start - Barrier visualization
++    public void write(final FriendlyByteBuf buffer, final io.papermc.paper.antixray.ChunkPacketInfo<BlockState> chunkPacketInfo, final int chunkSectionIndex, final @Nullable IntUnaryOperator blockStateIdMapper) {
++        // Purpur end - Barrier visualization
+         // Paper end - Anti-Xray - Add parameters
+         buffer.writeShort(this.nonEmptyBlockCount);
+         buffer.writeShort(this.fluidCount);
+-        this.states.write(buffer, chunkPacketInfo, chunkSectionIndex); // Paper - Anti-Xray
++        this.states.write(buffer, chunkPacketInfo, chunkSectionIndex, this.effectiveBlockStateIdMapper(blockStateIdMapper)); // Paper - Anti-Xray // Purpur - Barrier visualization
+         this.biomes.write(buffer, null, chunkSectionIndex); // Paper - Anti-Xray
+     }
+ 
+     public int getSerializedSize() {
+-        return 4 + this.states.getSerializedSize() + this.biomes.getSerializedSize();
++        return this.getSerializedSize(null); // Purpur - Barrier visualization
++    }
++
++    // Purpur start - Barrier visualization
++    public int getSerializedSize(final @Nullable IntUnaryOperator blockStateIdMapper) {
++        return 4 + this.states.getSerializedSize(this.effectiveBlockStateIdMapper(blockStateIdMapper)) + this.biomes.getSerializedSize();
++    }
++
++    private @Nullable IntUnaryOperator effectiveBlockStateIdMapper(final @Nullable IntUnaryOperator blockStateIdMapper) {
++        return blockStateIdMapper != null && this.maybeHas(BARRIER_STATE_PREDICATE) ? blockStateIdMapper : null;
+     }
++    // Purpur end - Barrier visualization
+ 
+     public boolean maybeHas(final Predicate<BlockState> predicate) {
+         return this.states.maybeHas(predicate);
+diff --git a/net/minecraft/world/level/chunk/PalettedContainer.java b/net/minecraft/world/level/chunk/PalettedContainer.java
+index b55561ece7d848f543cf825e96e9972dda0099d8..9c5e923a1a9da1a815628a98373fbe8e7e9b10c7 100644
+--- a/net/minecraft/world/level/chunk/PalettedContainer.java
++++ b/net/minecraft/world/level/chunk/PalettedContainer.java
+@@ -11,10 +11,12 @@ import java.util.Arrays;
+ import java.util.List;
+ import java.util.Optional;
+ import java.util.function.Consumer;
++import java.util.function.IntUnaryOperator; // Purpur - Barrier visualization
+ import java.util.function.Predicate;
+ import java.util.stream.LongStream;
+ import net.minecraft.core.IdMap;
+ import net.minecraft.network.FriendlyByteBuf;
++import net.minecraft.network.VarInt; // Purpur - Barrier visualization
+ import net.minecraft.util.BitStorage;
+ import net.minecraft.util.ExtraCodecs;
+ import net.minecraft.util.SimpleBitStorage;
+@@ -316,12 +318,19 @@ public class PalettedContainer<T> implements PaletteResize<T>, PalettedContainer
+     @Override
+     public synchronized void write(final FriendlyByteBuf buffer, final io.papermc.paper.antixray.@Nullable ChunkPacketInfo<T> chunkPacketInfo,
+                                    final int chunkSectionIndex) { // Paper - synchronize
++        this.write(buffer, chunkPacketInfo, chunkSectionIndex, null); // Purpur - Barrier visualization
++    }
++
++    // Purpur start - Barrier visualization
++    public synchronized void write(final FriendlyByteBuf buffer, final io.papermc.paper.antixray.@Nullable ChunkPacketInfo<T> chunkPacketInfo,
++                                   final int chunkSectionIndex, final @Nullable IntUnaryOperator blockStateIdMapper) {
++        // Purpur end - Barrier visualization
+         // Paper end - Anti-Xray - add parameters
+         this.acquire();
+ 
+         try {
+             // Paper start - Anti-Xray
+-            this.data.write(buffer, this.strategy.globalMap(), chunkPacketInfo, chunkSectionIndex);
++            this.data.write(buffer, this.strategy.globalMap(), chunkPacketInfo, chunkSectionIndex, blockStateIdMapper);
+             if (chunkPacketInfo != null) {
+                 chunkPacketInfo.setPresetValues(chunkSectionIndex, this.presetValues);
+             }
+@@ -496,9 +505,15 @@ public class PalettedContainer<T> implements PaletteResize<T>, PalettedContainer
+ 
+     @Override
+     public int getSerializedSize() {
+-        return this.data.getSerializedSize(this.strategy.globalMap());
++        return this.getSerializedSize(null); // Purpur - Barrier visualization
+     }
+ 
++    // Purpur start - Barrier visualization
++    public int getSerializedSize(final @Nullable IntUnaryOperator blockStateIdMapper) {
++        return this.data.getSerializedSize(this.strategy.globalMap(), blockStateIdMapper);
++    }
++    // Purpur end - Barrier visualization
++
+     @Override
+     public int bitsPerEntry() {
+         return this.data.storage().getBits();
+@@ -575,12 +590,61 @@ public class PalettedContainer<T> implements PaletteResize<T>, PalettedContainer
+         }
+ 
+         public int getSerializedSize(final IdMap<T> globalMap) {
+-            return 1 + this.palette.getSerializedSize(globalMap) + this.storage.getRaw().length * 8;
++            return this.getSerializedSize(globalMap, null); // Purpur - Barrier visualization
+         }
+ 
++        // Purpur start - Barrier visualization
++        public int getSerializedSize(final IdMap<T> globalMap, final @Nullable IntUnaryOperator blockStateIdMapper) {
++            if (blockStateIdMapper == null) {
++                return 1 + this.palette.getSerializedSize(globalMap) + this.storage.getRaw().length * 8;
++            }
++
++            final int bits = this.storage.getBits();
++            int size = 1; // bits per entry byte
++            if (bits == 0) {
++                size += VarInt.getByteSize(blockStateIdMapper.applyAsInt(globalMap.getId(this.palette.valueFor(0))));
++            } else if (bits <= 8) {
++                final int paletteSize = this.palette.getSize();
++                size += VarInt.getByteSize(paletteSize);
++                for (int i = 0; i < paletteSize; i++) {
++                    size += VarInt.getByteSize(blockStateIdMapper.applyAsInt(globalMap.getId(this.palette.valueFor(i))));
++                }
++            }
++            return size + this.storage.getRaw().length * 8;
++        }
++        // Purpur end - Barrier visualization
++
+         public void write(final FriendlyByteBuf buffer, final IdMap<T> globalMap, final io.papermc.paper.antixray.@Nullable ChunkPacketInfo<T> chunkPacketInfo, final int chunkSectionIndex) { // Paper - Anti-Xray - Add chunk packet info
+-            buffer.writeByte(this.storage.getBits());
+-            this.palette.write(buffer, globalMap);
++            this.write(buffer, globalMap, chunkPacketInfo, chunkSectionIndex, null); // Purpur - Barrier visualization
++        }
++
++        // Purpur start - Barrier visualization
++        public void write(final FriendlyByteBuf buffer, final IdMap<T> globalMap, final io.papermc.paper.antixray.@Nullable ChunkPacketInfo<T> chunkPacketInfo, final int chunkSectionIndex, final @Nullable IntUnaryOperator blockStateIdMapper) {
++            if (blockStateIdMapper == null) {
++                buffer.writeByte(this.storage.getBits());
++                this.palette.write(buffer, globalMap);
++                // Paper start - Anti-Xray - Add chunk packet info
++                if (chunkPacketInfo != null) {
++                    chunkPacketInfo.setBits(chunkSectionIndex, this.configuration.bitsInMemory());
++                    chunkPacketInfo.setPalette(chunkSectionIndex, this.palette);
++                    chunkPacketInfo.setIndex(chunkSectionIndex, buffer.writerIndex());
++                }
++                // Paper end - Anti-Xray - Add chunk packet info
++                buffer.writeFixedSizeLongArray(this.storage.getRaw());
++                return;
++            }
++
++            final int bits = this.storage.getBits();
++            buffer.writeByte(bits);
++            if (bits == 0) {
++                buffer.writeVarInt(blockStateIdMapper.applyAsInt(globalMap.getId(this.palette.valueFor(0))));
++            } else if (bits <= 8) {
++                final int paletteSize = this.palette.getSize();
++                buffer.writeVarInt(paletteSize);
++                for (int i = 0; i < paletteSize; i++) {
++                    buffer.writeVarInt(blockStateIdMapper.applyAsInt(globalMap.getId(this.palette.valueFor(i))));
++                }
++            }
+             // Paper start - Anti-Xray - Add chunk packet info
+             if (chunkPacketInfo != null) {
+                 chunkPacketInfo.setBits(chunkSectionIndex, this.configuration.bitsInMemory());
+@@ -588,8 +652,29 @@ public class PalettedContainer<T> implements PaletteResize<T>, PalettedContainer
+                 chunkPacketInfo.setIndex(chunkSectionIndex, buffer.writerIndex());
+             }
+             // Paper end - Anti-Xray - Add chunk packet info
+-            buffer.writeFixedSizeLongArray(this.storage.getRaw());
++            if (bits > 8) {
++                buffer.writeFixedSizeLongArray(this.getMappedStorage(blockStateIdMapper));
++            } else {
++                buffer.writeFixedSizeLongArray(this.storage.getRaw());
++            }
++        }
++
++        private long[] getMappedStorage(final IntUnaryOperator blockStateIdMapper) {
++            final BitStorage storage = this.storage;
++            BitStorage mappedStorage = null;
++            for (int i = 0, size = storage.getSize(); i < size; i++) {
++                final int stateId = storage.get(i);
++                final int mappedStateId = blockStateIdMapper.applyAsInt(stateId);
++                if (mappedStateId != stateId) {
++                    if (mappedStorage == null) {
++                        mappedStorage = storage.copy();
++                    }
++                    mappedStorage.set(i, mappedStateId);
++                }
++            }
++            return mappedStorage == null ? storage.getRaw() : mappedStorage.getRaw();
+         }
++        // Purpur end - Barrier visualization
+ 
+         public PalettedContainer.Data<T> copy() {
+             return new PalettedContainer.Data<>(this.configuration, this.storage.copy(), this.palette.copy());

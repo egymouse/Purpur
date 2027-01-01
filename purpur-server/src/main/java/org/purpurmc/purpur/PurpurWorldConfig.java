@@ -602,6 +602,11 @@ public class PurpurWorldConfig {
         azaleaGrowthChance = getDouble("blocks.azalea.growth-chance", azaleaGrowthChance);
     }
 
+    public boolean barrierVisualization = false;
+    private void barrierSettings() {
+        barrierVisualization = getBoolean("blocks.barrier.visualization", barrierVisualization);
+    }
+
     public int beaconLevelOne = 20;
     public int beaconLevelTwo = 30;
     public int beaconLevelThree = 40;
