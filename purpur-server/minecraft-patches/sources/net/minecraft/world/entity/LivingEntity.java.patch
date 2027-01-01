@@ -128,6 +128,15 @@
          }
  
          this.dropEquipment(level);
+@@ -2128,7 +_,7 @@
+             Vec3 deltaVector = new Vec3(xd, 0.0, zd).normalize().scale(power);
+             Vec3 targetMovement = new Vec3( // Paper - knockback events
+                 deltaMovement.x / 2.0 - deltaVector.x,
+-                this.onGround() ? Math.min(0.4, deltaMovement.y / 2.0 + power) : deltaMovement.y,
++                Math.min(0.4, deltaMovement.y / 2.0 + power),
+                 deltaMovement.z / 2.0 - deltaVector.z
+             );
+             // Paper start - knockback events
 @@ -2468,7 +_,7 @@
              // Cast the passed in double down to a float as double -> float -> double is lossy.
              // If last damage is a (float) 3.2 (since the events use doubles), we cannot compare
